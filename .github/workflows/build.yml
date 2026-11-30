@@ -32,11 +32,14 @@ jobs:
       - name: MinGW no PATH
         shell: pwsh
         run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\mingw64\bin"
-      - uses: dtolnay/rust-toolchain@stable
+      # Versão fixa, igual à do computador do projeto. O Rust 1.100 mudou a
+      # pasta de build (build/<pacote>/<hash>/out), e o tauri-build 2.5 não
+      # encontra mais o WebView2Loader.dll nela.
+      - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: stable-x86_64-pc-windows-gnu
+          toolchain: 1.91.1-x86_64-pc-windows-gnu
       - name: Usar a toolchain GNU
-        run: rustup default stable-x86_64-pc-windows-gnu
+        run: rustup default 1.91.1-x86_64-pc-windows-gnu
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
