@@ -48,13 +48,18 @@ jobs:
       - run: npm ci
       # Numa máquina limpa o WebView2Loader.dll ainda não existe em
       # target/release, e o Tauri confere os recursos antes de compilar o
-      # resto. A biblioteca do WebView2 deixa o arquivo na pasta de build dela.
-      - name: Gerar o WebView2Loader.dll
+      # resto. O arquivo vem pronto no pacote do webview2-com-sys; copia o da
+      # versão fixada no Cargo.lock.
+      - name: Copiar o WebView2Loader.dll
         working-directory: src-tauri
         run: |
-          cargo build --release -p webview2-com-sys
-          $dll = Get-ChildItem target/release/build/webview2-com-sys-*/out/x64/WebView2Loader.dll | Select-Object -First 1
-          if (-not $dll) { throw "WebView2Loader.dll não foi gerado" }
+          cargo fetch
+          $lock = Get-Content Cargo.lock -Raw
+          if ($lock -notmatch 'name = "webview2-com-sys"\r?\nversion = "([^"]+)"') { throw "webview2-com-sys não está no Cargo.lock" }
+          $ver = $Matches[1]
+          $dll = Get-ChildItem "$env:CARGO_HOME/registry/src/*/webview2-com-sys-$ver/x64/WebView2Loader.dll" | Select-Object -First 1
+          if (-not $dll) { throw "WebView2Loader.dll não encontrado no webview2-com-sys $ver" }
+          New-Item -ItemType Directory -Force target/release | Out-Null
           Copy-Item $dll.FullName target/release/
       - run: npm run tauri build
 
