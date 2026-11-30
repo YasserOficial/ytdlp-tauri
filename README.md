@@ -98,7 +98,7 @@ Se parte de uma lista falhar, o resultado traz os arquivos salvos e o campo `war
 
 `--quality` depende do modo: em vídeo, `best` ou uma altura (`1080p`, `720p`...); em áudio, `best` ou um bitrate em kbps (`320`, `256`, `192`, `128`). Combinação inválida é recusada antes de começar.
 
-Se o yt-dlp ou o FFmpeg não estiverem instalados, o comando baixa os dois antes de continuar. O yt-dlp do app também se atualiza sozinho: a cada 6 horas o agente pergunta ao GitHub se há versão nova e, se houver, atualiza antes de seguir. Quando isso acontece, o resultado traz `ytdlp_updated` com as duas versões. `tools` faz essa checagem na hora.
+Se o yt-dlp ou o FFmpeg não estiverem instalados, o comando baixa os dois antes de continuar. O yt-dlp do app também se atualiza sozinho: a cada 6 horas o agente pergunta ao GitHub se há versão nova e, se houver, atualiza antes de seguir. Quando isso acontece, o resultado traz `ytdlp_updated` com as duas versões. `tools` faz essa checagem na hora. Se houver versão nova do próprio app e agente, o `tools` (e o `check_tools` no MCP) traz `app_update` com a versão atual, a nova e a página para baixar.
 
 Servidor MCP: `ytdlp-tauri-agent mcp`. Sem argumentos, se a entrada já vier por pipe, ele também sobe como MCP. As ferramentas são `check_tools`, `analyze_url`, `list_formats`, `download` e `cancel_download`.
 

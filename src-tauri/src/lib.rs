@@ -518,11 +518,9 @@ fn is_newer_version(latest: &str, current: &str) -> bool {
     parse(latest) > parse(current)
 }
 
-/// Devolve a versão nova, ou None se o app já está na última.
-/// Sem internet ou com o GitHub fora, devolve erro e a interface não mostra nada.
-#[tauri::command]
-async fn check_app_update(app: tauri::AppHandle) -> Result<Option<AppUpdate>, String> {
-    let current = app.package_info().version.to_string();
+/// Última release do app no GitHub, quando é mais nova que `current`:
+/// (versão, notas, página). Usada pela interface e pelo agente.
+async fn fetch_app_release(current: &str) -> Result<Option<(String, String, String)>, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .build()
@@ -540,14 +538,29 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<Option<AppUpdate>, St
         .map_err(|e| e.to_string())?;
 
     let latest = json["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
-    if latest.is_empty() || !is_newer_version(&latest, &current) {
+    if latest.is_empty() || !is_newer_version(&latest, current) {
         return Ok(None);
     }
+    Ok(Some((
+        latest,
+        json["body"].as_str().unwrap_or("").trim().to_string(),
+        json["html_url"].as_str().unwrap_or("").to_string(),
+    )))
+}
+
+/// Devolve a versão nova, ou None se o app já está na última.
+/// Sem internet ou com o GitHub fora, devolve erro e a interface não mostra nada.
+#[tauri::command]
+async fn check_app_update(app: tauri::AppHandle) -> Result<Option<AppUpdate>, String> {
+    let current = app.package_info().version.to_string();
+    let Some((latest, notes, url)) = fetch_app_release(&current).await? else {
+        return Ok(None);
+    };
     Ok(Some(AppUpdate {
         current,
         latest,
-        notes: json["body"].as_str().unwrap_or("").trim().to_string(),
-        url: json["html_url"].as_str().unwrap_or("").to_string(),
+        notes,
+        url,
         can_install: cfg!(target_os = "windows") && updater_has_pubkey(&app),
     }))
 }
@@ -1887,6 +1900,7 @@ Opções:
 A saída é uma linha JSON por evento. O resultado termina com \"event\":\"result\".
 O yt-dlp do app é atualizado sozinho quando há versão nova (checagem a cada 6 horas);
 quando isso acontece, o resultado traz \"ytdlp_updated\".
+Se houver versão nova do próprio app/agente, o `tools` traz \"app_update\".
 "
 }
 
@@ -2012,6 +2026,23 @@ async fn ensure_tools() -> Result<(ToolsStatus, Option<serde_json::Value>), Stri
     Ok((status, updated))
 }
 
+/// Versão nova do próprio agente (e do app), para o `tools` avisar. O agente
+/// instalado junto com o app é atualizado com ele; o avulso é baixado de novo
+/// pela página. Sem internet, simplesmente não avisa.
+async fn agent_app_update() -> Option<serde_json::Value> {
+    let current = env!("CARGO_PKG_VERSION");
+    let (latest, _notes, url) = fetch_app_release(current).await.ok()??;
+    Some(serde_json::json!({ "current": current, "latest": latest, "url": url }))
+}
+
+/// Junta ao resultado do `tools` o aviso de versão nova do app, se houver.
+fn with_app_update(mut result: serde_json::Value, app_update: Option<serde_json::Value>) -> serde_json::Value {
+    if let (Some(app_update), Some(object)) = (app_update, result.as_object_mut()) {
+        object.insert("app_update".to_string(), app_update);
+    }
+    result
+}
+
 /// Antes de analisar ou baixar. Na maioria das vezes custa milissegundos; a cada
 /// 6 horas pergunta ao GitHub e, se houver yt-dlp novo, atualiza antes de seguir.
 async fn ensure_tools_ready() -> Result<Option<serde_json::Value>, String> {
@@ -2117,13 +2148,17 @@ async fn agent_main(args: Vec<String>) -> i32 {
         match command.as_str() {
             "tools" => {
                 let (status, updated) = ensure_tools().await?;
-                print_agent_json(&with_update(
-                    serde_json::json!({
-                        "event": "result",
-                        "ok": true,
-                        "tools": status,
-                    }),
-                    updated,
+                let app_update = agent_app_update().await;
+                print_agent_json(&with_app_update(
+                    with_update(
+                        serde_json::json!({
+                            "event": "result",
+                            "ok": true,
+                            "tools": status,
+                        }),
+                        updated,
+                    ),
+                    app_update,
                 ));
                 Ok(0)
             }
@@ -2260,7 +2295,7 @@ fn mcp_tools() -> serde_json::Value {
     serde_json::json!([
         {
             "name": "check_tools",
-            "description": "Mostra as versões do yt-dlp e do FFmpeg nesta máquina, avisa se há yt-dlp novo e instala o que faltar. As outras ferramentas já instalam o que faltar sozinhas; esta é só para conferir.",
+            "description": "Mostra as versões do yt-dlp e do FFmpeg nesta máquina, avisa se há yt-dlp novo e instala o que faltar. Se houver versão nova do próprio app, traz `app_update`. As outras ferramentas já instalam o que faltar sozinhas; esta é só para conferir.",
             "inputSchema": { "type": "object", "properties": {} }
         },
         {
@@ -2351,7 +2386,11 @@ async fn mcp_call_tool(
     match name {
         "check_tools" => {
             let (status, updated) = ensure_tools().await?;
-            Ok(with_update(serde_json::json!({ "ok": true, "tools": status }), updated))
+            let app_update = agent_app_update().await;
+            Ok(with_app_update(
+                with_update(serde_json::json!({ "ok": true, "tools": status }), updated),
+                app_update,
+            ))
         }
         "analyze_url" => {
             let url = mcp_arg_string(args, "url").ok_or("Informe url")?;

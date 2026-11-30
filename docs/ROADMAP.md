@@ -5,7 +5,7 @@ Os planos maiores do YT-DLP GUI. Cada item tem o porquê, como fica e as fases. 
 | Item | Situação | Detalhes |
 |---|---|---|
 | Unificação dos projetos no GitHub (desktop + Android) | ✅ Pronto | nesta página |
-| Atualização automática do app pelo GitHub | Em andamento (aviso pronto; instalar com um clique no Windows espera a chave) | nesta página |
+| Atualização automática do app pelo GitHub | ✅ Pronto, exceto instalar com um clique no Windows, que espera a chave | nesta página |
 | Suporte a vários idiomas (português e inglês primeiro) | Planejado | [ROADMAP-idiomas.md](ROADMAP-idiomas.md) |
 
 **Ordem sugerida:** primeiro a unificação, porque ela traz os builds automáticos no GitHub, e a atualização automática depende deles. Depois a atualização automática. Os idiomas por último, já cobrindo as três plataformas de uma vez.
@@ -84,6 +84,6 @@ ytdlp-tauri/
 3. **Aviso na interface.** ✅ `UpdateNotice.vue`: versão, notas da release, "Atualizar agora" (Windows) ou "Abrir a página da versão" (Linux), "Agora não" e "Não avisar mais", com um botão discreto para ligar de novo.
 4. **Linux.** ✅ Só avisa e abre a página.
 5. **Android.** ✅ `AppUpdateChecker.kt` e `UpdateNotice.kt`: mesmas regras do desktop. "Baixar" abre no navegador o APK certo para o aparelho (arm64 ou universal), e o Android instala por cima ao abrir o arquivo.
-6. **Agente avulso.** Aviso de versão nova e, se fizer sentido, `self-update`.
+6. **Agente avulso.** ✅ O `tools` e a ferramenta MCP `check_tools` trazem `app_update` (`current`, `latest`, `url`) quando há versão nova. Sem `self-update`: o agente instalado sai junto com o app, e o avulso é só baixar de novo.
 
 **Pronto quando** uma instalação da versão com o updater receber a versão seguinte sozinha, conferida pela assinatura, no Windows e no Android, e o Linux pelo menos avisar.
