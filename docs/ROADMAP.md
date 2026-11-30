@@ -83,7 +83,7 @@ ytdlp-tauri/
 2. **Release assinada.** O workflow já assina o instalador quando o segredo existe e põe o `latest.json` no rascunho da release. **Falta:** publicar a primeira versão com o updater. A partir dela, as seguintes chegam sozinhas.
 3. **Aviso na interface.** ✅ `UpdateNotice.vue`: versão, notas da release, "Atualizar agora" (Windows) ou "Abrir a página da versão" (Linux), "Agora não" e "Não avisar mais", com um botão discreto para ligar de novo.
 4. **Linux.** ✅ Só avisa e abre a página.
-5. **Android.** Checagem pela API do GitHub e instalação do APK novo.
+5. **Android.** ✅ `AppUpdateChecker.kt` e `UpdateNotice.kt`: mesmas regras do desktop. "Baixar" abre no navegador o APK certo para o aparelho (arm64 ou universal), e o Android instala por cima ao abrir o arquivo.
 6. **Agente avulso.** Aviso de versão nova e, se fizer sentido, `self-update`.
 
 **Pronto quando** uma instalação da versão com o updater receber a versão seguinte sozinha, conferida pela assinatura, no Windows e no Android, e o Linux pelo menos avisar.

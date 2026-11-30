@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ytdlp.gui.data.WizardStep
 import com.ytdlp.gui.ui.components.FallingIconsBackground
 import com.ytdlp.gui.ui.components.StepIndicator
+import com.ytdlp.gui.ui.components.UpdateNotice
 import com.ytdlp.gui.ui.theme.DarkBackground
 import com.ytdlp.gui.ui.theme.GradientEnd
 import com.ytdlp.gui.ui.theme.GradientStart
@@ -138,5 +139,14 @@ fun MainScreen(
                 }
             }
         }
+
+        // Aviso de versão nova do app. O botão para religar os avisos só
+        // aparece na tela inicial, para não disputar espaço com os passos.
+        UpdateNotice(
+            showOffBadge = currentStep == WizardStep.SETUP || currentStep == WizardStep.URL_INPUT,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+        )
     }
 }

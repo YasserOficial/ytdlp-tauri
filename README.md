@@ -68,6 +68,8 @@ O app Android tem os mesmos passos, com o yt-dlp e o FFmpeg já dentro do APK. E
 3. Se já tiver uma versão antiga instalada e o Android disser que o app não é compatível, desinstale a antiga e instale de novo. O app não guarda nada importante.
 4. Na primeira abertura, o app prepara o yt-dlp e oferece atualizá-lo.
 
+Quando sai uma versão nova do app, ele avisa ao abrir (no máximo uma vez por dia). "Baixar" abre o APK certo para o celular no navegador; abra o arquivo baixado para instalar por cima.
+
 Para conteúdo que pede login no YouTube, no Instagram ou no X, o app abre o site num navegador interno e guarda os cookies depois que você entra. Os arquivos podem ir para a pasta de Downloads, Músicas ou Vídeos do celular, ou para uma pasta só do app.
 
 ## Uso por agentes
