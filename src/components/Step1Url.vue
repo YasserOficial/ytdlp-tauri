@@ -100,11 +100,11 @@ onUnmounted(() => {
 
 <template>
   <div class="step1">
-    <h2>📎 Passo 1: Cole o Link</h2>
-    <p class="description">Cole o link de um vídeo, playlist ou rádio/mix (YouTube ou outro site que o yt-dlp aceite)</p>
+    <h2>{{ $t('step1.title') }}</h2>
+    <p class="description">{{ $t('step1.description') }}</p>
     
     <div class="form-group">
-      <label for="url">Link</label>
+      <label for="url">{{ $t('step1.link_label') }}</label>
       <div class="input-with-button">
         <input 
           id="url"
@@ -114,7 +114,7 @@ onUnmounted(() => {
           placeholder="https://www.youtube.com/watch?v=..."
           @keyup.enter="handleAnalyze"
         />
-        <button type="button" @click="handlePaste" class="btn-paste" title="Colar da área de transferência">
+        <button type="button" @click="handlePaste" class="btn-paste" :title="$t('step1.paste_title')">
           📋
         </button>
       </div>
@@ -124,13 +124,13 @@ onUnmounted(() => {
       <div class="info-box">
         <span class="icon">📻</span>
         <div>
-          <strong>Rádio/Mix detectado!</strong>
-          <p>Rádios do YouTube podem ter muitos vídeos. Defina um limite:</p>
+          <strong>{{ $t('step1.radio_detected') }}</strong>
+          <p>{{ $t('step1.radio_hint') }}</p>
         </div>
       </div>
       
       <div class="form-group">
-        <label>Limite de itens da rádio</label>
+        <label>{{ $t('step1.radio_limit') }}</label>
         <div class="number-control">
           <button 
             class="num-btn minus"
@@ -150,16 +150,16 @@ onUnmounted(() => {
             @touchend="stopHold"
           >+</button>
         </div>
-        <span class="hint">Segure para acelerar • Máximo: 1000</span>
+        <span class="hint">{{ $t('step1.hold_hint') }}</span>
       </div>
     </div>
 
     <div class="examples">
-      <p><strong>Exemplos de URLs suportadas:</strong></p>
+      <p><strong>{{ $t('step1.examples') }}</strong></p>
       <ul>
-        <li>🎬 Vídeo único: <code>youtube.com/watch?v=abc123</code></li>
-        <li>📃 Playlist: <code>youtube.com/playlist?list=PLxxx</code></li>
-        <li>📻 Rádio/Mix: <code>youtube.com/watch?v=abc&list=RDabc</code></li>
+        <li>{{ $t('step1.example_video') }} <code>youtube.com/watch?v=abc123</code></li>
+        <li>{{ $t('step1.example_playlist') }} <code>youtube.com/playlist?list=PLxxx</code></li>
+        <li>{{ $t('step1.example_radio') }} <code>youtube.com/watch?v=abc&list=RDabc</code></li>
       </ul>
     </div>
   </div>

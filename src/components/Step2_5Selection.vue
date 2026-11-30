@@ -65,9 +65,9 @@ function formatDuration(seconds) {
 
 <template>
   <div class="step2-5">
-    <h2>✅ Passo 2.5: Selecionar Itens</h2>
+    <h2>{{ $t('sel.title') }}</h2>
     <p class="description">
-      Escolha quais {{ type === 'radio' ? 'músicas' : 'vídeos' }} você deseja baixar
+      {{ type === 'radio' ? $t('sel.description_radio') : $t('sel.description_videos') }}
     </p>
 
     <div class="controls">
@@ -75,29 +75,29 @@ function formatDuration(seconds) {
         <input 
           v-model="searchQuery"
           type="text" 
-          placeholder="🔍 Buscar por título..."
+          :placeholder="$t('sel.search')"
         />
       </div>
 
       <div class="bulk-actions">
         <button @click="toggleAll" class="btn-action">
-          {{ selectedItems.length === items.length ? '☐ Desmarcar todos' : '☑ Selecionar todos' }}
+          {{ selectedItems.length === items.length ? $t('sel.unselect_all') : $t('sel.select_all') }}
         </button>
         <button v-if="searchQuery" @click="selectFiltered" class="btn-action">
-          ☑ Selecionar filtrados
+          {{ $t('sel.select_filtered') }}
         </button>
         <button v-if="searchQuery" @click="deselectFiltered" class="btn-action">
-          ☐ Desmarcar filtrados
+          {{ $t('sel.unselect_filtered') }}
         </button>
       </div>
     </div>
 
     <div class="selection-info">
       <span class="count">
-        <strong>{{ selectedItems.length }}</strong> de <strong>{{ items.length }}</strong> selecionados
+        <strong>{{ selectedItems.length }}</strong> {{ $t('sel.of') }} <strong>{{ items.length }}</strong> {{ $t('sel.selected') }}
       </span>
       <span v-if="searchQuery" class="filtered">
-        (mostrando {{ filteredItems.length }} resultados)
+        {{ $t('sel.showing', { count: filteredItems.length }) }}
       </span>
     </div>
 
@@ -134,7 +134,7 @@ function formatDuration(seconds) {
 
       <div v-if="filteredItems.length === 0" class="no-results">
         <span class="icon">🔍</span>
-        <p>Nenhum item encontrado para "{{ searchQuery }}"</p>
+        <p>{{ $t('sel.no_results', { query: searchQuery }) }}</p>
       </div>
     </div>
   </div>

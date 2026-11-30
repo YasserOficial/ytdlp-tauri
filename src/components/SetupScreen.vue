@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "../i18n";
 import { ref, onMounted, computed } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -56,7 +57,7 @@ onMounted(async () => {
 
 async function checkTools() {
   status.value = "checking";
-  addLog("Verificando ferramentas necessárias...");
+  addLog(t("setup.log_checking"));
 
   try {
     const result = await invoke("check_tools");
@@ -68,28 +69,28 @@ async function checkTools() {
     tools.value.ffmpeg.version = result.ffmpeg_version || "";
 
     if (result.ytdlp_installed) {
-      addLog(`✓ yt-dlp encontrado: ${result.ytdlp_version}`);
+      addLog(t("setup.log_ytdlp_found", { version: result.ytdlp_version }));
       if (result.ytdlp_update_available) {
-        addLog(`⬆ Nova versão disponível: ${result.ytdlp_latest_version}`);
+        addLog(t("setup.log_new_version", { version: result.ytdlp_latest_version }));
       }
     } else {
-      addLog("✗ yt-dlp não encontrado");
+      addLog(t("setup.log_ytdlp_missing"));
     }
 
     if (result.ffmpeg_installed) {
-      addLog(`✓ FFmpeg encontrado: ${result.ffmpeg_version}`);
+      addLog(t("setup.log_ffmpeg_found", { version: result.ffmpeg_version }));
     } else {
-      addLog("✗ FFmpeg não encontrado");
+      addLog(t("setup.log_ffmpeg_missing"));
     }
 
     if (result.ytdlp_installed && result.ffmpeg_installed) {
       // Se há atualização, mostrar opção
       if (result.ytdlp_update_available) {
         status.value = "update_available";
-        addLog("💡 Você pode atualizar o yt-dlp ou continuar com a versão atual.");
+        addLog(t("setup.log_can_update"));
       } else {
         status.value = "ready";
-        addLog("🎉 Tudo pronto e atualizado!");
+        addLog(t("setup.log_ready_updated"));
         setTimeout(() => emit("ready"), 1500);
       }
     } else {
@@ -98,7 +99,7 @@ async function checkTools() {
   } catch (e) {
     error.value = e.toString();
     status.value = "error";
-    addLog(`Erro: ${e}`);
+    addLog(t("setup.log_error", { details: e }));
   }
 }
 
@@ -111,7 +112,7 @@ async function installTools() {
     if (!tools.value.ytdlp.installed) {
       currentTool.value = "yt-dlp";
       tools.value.ytdlp.downloading = true;
-      addLog("Baixando yt-dlp...");
+      addLog(t("setup.log_downloading_ytdlp"));
       
       await invoke("download_ytdlp", {
         onProgress: (p) => {
@@ -121,7 +122,7 @@ async function installTools() {
       
       tools.value.ytdlp.installed = true;
       tools.value.ytdlp.downloading = false;
-      addLog("✓ yt-dlp instalado com sucesso!");
+      addLog(t("setup.log_ytdlp_installed"));
     }
 
     // Instalar FFmpeg se necessário
@@ -129,22 +130,22 @@ async function installTools() {
       currentTool.value = "FFmpeg";
       tools.value.ffmpeg.downloading = true;
       progress.value = 0;
-      addLog("Baixando FFmpeg (isso pode demorar um pouco)...");
+      addLog(t("setup.log_downloading_ffmpeg"));
       
       await invoke("download_ffmpeg");
       
       tools.value.ffmpeg.installed = true;
       tools.value.ffmpeg.downloading = false;
-      addLog("✓ FFmpeg instalado com sucesso!");
+      addLog(t("setup.log_ffmpeg_installed"));
     }
 
     status.value = "ready";
-    addLog("🎉 Tudo pronto! Iniciando aplicação...");
+    addLog(t("setup.log_ready_starting"));
     setTimeout(() => emit("ready"), 1500);
   } catch (e) {
     error.value = e.toString();
     status.value = "error";
-    addLog(`Erro na instalação: ${e}`);
+    addLog(t("setup.log_install_error", { details: e }));
   }
 }
 
@@ -155,25 +156,25 @@ function retry() {
 
 async function updateYtdlp() {
   status.value = "updating";
-  addLog("Atualizando yt-dlp...");
+  addLog(t("setup.updating_ytdlp"));
   
   try {
     const newVersion = await invoke("update_ytdlp");
     tools.value.ytdlp.version = newVersion;
     tools.value.ytdlp.updateAvailable = false;
-    addLog(`✓ yt-dlp atualizado para: ${newVersion}`);
+    addLog(t("setup.log_ytdlp_updated", { version: newVersion }));
     status.value = "ready";
-    addLog("🎉 Tudo pronto!");
+    addLog(t("setup.log_ready"));
     setTimeout(() => emit("ready"), 1500);
   } catch (e) {
     error.value = e.toString();
     status.value = "error";
-    addLog(`Erro ao atualizar: ${e}`);
+    addLog(t("setup.log_update_error", { details: e }));
   }
 }
 
 function skipUpdate() {
-  addLog("Continuando com a versão atual...");
+  addLog(t("setup.log_keep_current"));
   status.value = "ready";
   setTimeout(() => emit("ready"), 500);
 }
@@ -204,12 +205,12 @@ function skipUpdate() {
     
     <div class="setup-container">
       <h1>🎬 YT-DLP GUI</h1>
-      <p class="subtitle">Configuração Inicial</p>
+      <p class="subtitle">{{ $t('setup.subtitle') }}</p>
 
       <!-- Verificando -->
       <div v-if="status === 'checking'" class="status-section">
         <div class="spinner"></div>
-        <p>Verificando dependências...</p>
+        <p>{{ $t('setup.checking') }}</p>
       </div>
 
       <!-- Precisa instalar -->
@@ -220,7 +221,7 @@ function skipUpdate() {
             <div class="tool-info">
               <strong>yt-dlp</strong>
               <span v-if="tools.ytdlp.installed">{{ tools.ytdlp.version }}</span>
-              <span v-else class="not-found">Não instalado</span>
+              <span v-else class="not-found">{{ $t('setup.not_installed') }}</span>
             </div>
           </div>
 
@@ -229,18 +230,18 @@ function skipUpdate() {
             <div class="tool-info">
               <strong>FFmpeg</strong>
               <span v-if="tools.ffmpeg.installed">{{ tools.ffmpeg.version }}</span>
-              <span v-else class="not-found">Não instalado</span>
+              <span v-else class="not-found">{{ $t('setup.not_installed') }}</span>
             </div>
           </div>
         </div>
 
         <div class="install-info">
-          <p>Algumas ferramentas precisam ser instaladas para o app funcionar.</p>
-          <p class="note">📁 Serão instaladas na pasta do aplicativo (não afeta seu sistema).</p>
+          <p>{{ $t('setup.need_install') }}</p>
+          <p class="note">{{ $t('setup.install_note') }}</p>
         </div>
 
         <button @click="installTools" class="btn-install">
-          📥 Instalar Dependências
+          {{ $t('setup.install_button') }}
         </button>
       </div>
 
@@ -248,7 +249,7 @@ function skipUpdate() {
       <div v-else-if="status === 'downloading'" class="status-section">
         <div class="download-status">
           <div class="spinner"></div>
-          <p>Baixando {{ currentTool }}...</p>
+          <p>{{ $t('setup.downloading', { tool: currentTool }) }}</p>
           <div class="progress-bar">
             <div class="progress-fill" :style="{ width: progress + '%' }"></div>
           </div>
@@ -260,25 +261,25 @@ function skipUpdate() {
       <div v-else-if="status === 'update_available'" class="status-section">
         <div class="update-available">
           <span class="update-icon">⬆️</span>
-          <h3>Atualização Disponível</h3>
+          <h3>{{ $t('setup.update_title') }}</h3>
           <div class="version-comparison">
             <div class="version-box current">
-              <span class="label">Atual</span>
+              <span class="label">{{ $t('setup.version_current') }}</span>
               <span class="version">{{ tools.ytdlp.version }}</span>
             </div>
             <span class="arrow">→</span>
             <div class="version-box latest">
-              <span class="label">Nova</span>
+              <span class="label">{{ $t('setup.version_new') }}</span>
               <span class="version">{{ tools.ytdlp.latestVersion }}</span>
             </div>
           </div>
-          <p class="update-note">Uma nova versão do yt-dlp está disponível com melhorias e correções.</p>
+          <p class="update-note">{{ $t('setup.update_note') }}</p>
           <div class="update-buttons">
             <button @click="updateYtdlp" class="btn-update">
-              ⬆️ Atualizar Agora
+              {{ $t('setup.update_now') }}
             </button>
             <button @click="skipUpdate" class="btn-skip">
-              Continuar sem atualizar
+              {{ $t('setup.skip_update') }}
             </button>
           </div>
         </div>
@@ -288,22 +289,22 @@ function skipUpdate() {
       <div v-else-if="status === 'updating'" class="status-section">
         <div class="download-status">
           <div class="spinner"></div>
-          <p>Atualizando yt-dlp...</p>
+          <p>{{ $t('setup.updating_ytdlp') }}</p>
         </div>
       </div>
 
       <!-- Pronto -->
       <div v-else-if="status === 'ready'" class="status-section success">
         <span class="success-icon">✅</span>
-        <p>Tudo pronto!</p>
+        <p>{{ $t('setup.ready') }}</p>
       </div>
 
       <!-- Erro -->
       <div v-else-if="status === 'error'" class="status-section error">
         <span class="error-icon">❌</span>
-        <p>Ocorreu um erro</p>
+        <p>{{ $t('setup.error_title') }}</p>
         <p class="error-message">{{ error }}</p>
-        <button @click="retry" class="btn-retry">🔄 Tentar novamente</button>
+        <button @click="retry" class="btn-retry">{{ $t('common.retry') }}</button>
       </div>
 
       <!-- Logs -->

@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "../i18n";
 import { computed } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -28,11 +29,11 @@ const savedCount = computed(() => (props.progress.files || []).length);
 const endedTitle = computed(() => {
   switch (props.progress.status) {
     case "partial":
-      return "Download terminou com falhas";
+      return t("prog.ended_partial");
     case "cancelled":
-      return "Download cancelado";
+      return t("prog.ended_cancelled");
     default:
-      return "Erro no download";
+      return t("progress.error");
   }
 });
 
@@ -51,21 +52,21 @@ const endedIcon = computed(() => {
 const statusText = computed(() => {
   switch (props.progress.status) {
     case "waiting":
-      return "Aguardando para tentar de novo...";
+      return t("prog.waiting");
     case "starting":
-      return "Iniciando download...";
+      return t("progress.starting");
     case "downloading":
-      return "Baixando...";
+      return t("prog.downloading");
     case "merging":
-      return "Mesclando vídeo e áudio...";
+      return t("prog.merging");
     case "converting":
-      return "Convertendo para MP3...";
+      return t("prog.converting");
     case "completed":
-      return "Download concluído!";
+      return t("progress.completed");
     case "error":
-      return "Erro no download";
+      return t("progress.error");
     default:
-      return "Processando...";
+      return t("prog.processing");
   }
 });
 
@@ -121,17 +122,17 @@ async function openDownloadsFolder() {
       </div>
 
       <div class="current-file">
-        <span class="label">Arquivo atual:</span>
-        <strong>{{ progress.currentFile || 'Iniciando...' }}</strong>
+        <span class="label">{{ $t('prog.current_file') }}</span>
+        <strong>{{ progress.currentFile || $t('prog.starting_short') }}</strong>
       </div>
 
       <div class="stats-row" v-if="progress.speed || progress.eta">
         <div class="stat" v-if="progress.speed">
-          <span class="label">Velocidade</span>
+          <span class="label">{{ $t('prog.speed') }}</span>
           <span class="value speed">{{ progress.speed }}</span>
         </div>
         <div class="stat" v-if="progress.eta">
-          <span class="label">Tempo restante</span>
+          <span class="label">{{ $t('prog.eta') }}</span>
           <span class="value eta">{{ progress.eta }}</span>
         </div>
       </div>
@@ -141,34 +142,34 @@ async function openDownloadsFolder() {
       <div class="success-icon">{{ endedIcon }}</div>
       <h2>{{ endedTitle }}</h2>
       <p v-if="savedCount > 0">
-        {{ savedCount === 1 ? "1 arquivo foi salvo" : `${savedCount} arquivos foram salvos` }} na pasta.
+        {{ $t('prog.saved_count', { count: savedCount }) }}
       </p>
       <pre v-if="progress.message && progress.status !== 'cancelled'" class="error-details">{{ progress.message }}</pre>
 
       <div class="actions">
         <button v-if="savedCount > 0" @click="openDownloadsFolder" class="btn-open">
-          📂 Ver Downloads
+          {{ $t('prog.open_folder') }}
         </button>
         <button @click="$emit('back')" class="btn-open">
-          ← Tentar de novo
+          {{ $t('prog.try_again') }}
         </button>
         <button @click="$emit('done')" class="btn-new">
-          🔄 Novo Download
+          {{ $t('prog.new_download') }}
         </button>
       </div>
     </div>
 
     <div v-else class="completed">
       <div class="success-icon">✅</div>
-      <h2>Download Concluído!</h2>
-      <p>{{ progress.total > 1 ? `Todos os ${progress.total} arquivos foram baixados com sucesso.` : 'Arquivo baixado com sucesso!' }}</p>
+      <h2>{{ $t('prog.done_title') }}</h2>
+      <p>{{ progress.total > 1 ? $t('prog.all_downloaded', { count: progress.total }) : $t('prog.one_downloaded') }}</p>
       
       <div class="actions">
         <button @click="openDownloadsFolder" class="btn-open">
-          📂 Ver Downloads
+          {{ $t('prog.open_folder') }}
         </button>
         <button @click="$emit('done')" class="btn-new">
-          🔄 Novo Download
+          {{ $t('prog.new_download') }}
         </button>
       </div>
     </div>

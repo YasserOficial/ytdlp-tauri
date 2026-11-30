@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "../i18n";
 import { ref, onMounted, computed } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
@@ -32,7 +33,7 @@ const emit = defineEmits([
 // success: Sucesso!
 const subStep = ref("checking");
 
-const statusMessage = ref("Verificando disponibilidade...");
+const statusMessage = ref("auth.checking_availability");
 const error = ref("");
 const fileError = ref("");
 
@@ -44,14 +45,14 @@ async function pickCookiesFile() {
     selected = await openDialog({
       multiple: false,
       directory: false,
-      title: "Escolha o arquivo de cookies",
+      title: t("auth.pick_cookies_title"),
       filters: [
         { name: "Cookies (Netscape .txt)", extensions: ["txt"] },
-        { name: "Todos os arquivos", extensions: ["*"] },
+        { name: t("auth.all_files"), extensions: ["*"] },
       ],
     });
   } catch (e) {
-    fileError.value = "Não foi possível abrir a janela de arquivos: " + e;
+    fileError.value = t("auth.file_dialog_error", { details: e });
     return;
   }
   if (!selected) return;
@@ -67,12 +68,11 @@ async function pickCookiesFile() {
       subStep.value = "success";
       emit("verified");
     } else {
-      fileError.value =
-        "Esse arquivo não liberou o acesso. Exporte os cookies de novo, com a conta logada no YouTube, no formato Netscape.";
+      fileError.value = t("auth.file_rejected");
       subStep.value = "needs_auth";
     }
   } catch (e) {
-    fileError.value = "Erro ao conferir o arquivo: " + e;
+    fileError.value = t("auth.file_check_error", { details: e });
     subStep.value = "needs_auth";
   }
 }
@@ -96,7 +96,7 @@ onMounted(async () => {
 // 1.5: Verificar disponibilidade - tenta primeiro com cookies do Firefox automaticamente
 async function checkAvailability() {
   subStep.value = "checking";
-  statusMessage.value = "Verificando disponibilidade...";
+  statusMessage.value = "auth.checking_availability";
   error.value = "";
   
   try {
@@ -113,7 +113,7 @@ async function checkAvailability() {
     }
     
     // Precisa de auth - tenta automaticamente com cookies do Firefox
-    statusMessage.value = "Tentando autenticar automaticamente...";
+    statusMessage.value = "auth.trying_auto";
     
     const cookiesResult = await invoke("check_firefox_youtube_cookies", { url: props.url });
     
@@ -127,13 +127,13 @@ async function checkAvailability() {
     } else {
       // Não conseguiu - mostra tela de autenticação (1.6)
       emit("update:needsAuth", true);
-      error.value = result.error || "Este conteúdo requer autenticação para ser baixado.";
+      error.value = result.error || t("auth.requires_auth");
       subStep.value = "needs_auth";
     }
   } catch (e) {
     // Erro - tenta com cookies do Firefox como fallback
     try {
-      statusMessage.value = "Tentando autenticar automaticamente...";
+      statusMessage.value = "auth.trying_auto";
       const cookiesResult = await invoke("check_firefox_youtube_cookies", { url: props.url });
       
       if (cookiesResult.valid) {
@@ -149,7 +149,7 @@ async function checkAvailability() {
     }
     
     emit("update:needsAuth", true);
-    error.value = "Este conteúdo requer autenticação para ser baixado.";
+    error.value = t("auth.requires_auth");
     subStep.value = "needs_auth";
   }
 }
@@ -173,7 +173,7 @@ function backInAuthFlow() {
 
 // 1.7: Abrir link para download do Firefox
 async function downloadFirefox() {
-  await openUrl("https://www.mozilla.org/pt-BR/firefox/new/");
+  await openUrl(t("auth.firefox_download_url"));
 }
 
 // 1.7.1: Verificar se Firefox está instalado
@@ -188,7 +188,7 @@ async function checkFirefoxInstalled() {
     if (result.installed) {
       subStep.value = "login_firefox";
     } else {
-      error.value = "Firefox não encontrado. Por favor, instale e tente novamente.";
+      error.value = t("auth.firefox_missing");
       subStep.value = "firefox_tutorial";
     }
   } catch (e) {
@@ -203,7 +203,7 @@ async function openFirefoxLogin() {
   try {
     await invoke("open_firefox_youtube");
   } catch (e) {
-    error.value = "Erro ao abrir Firefox: " + e.toString();
+    error.value = t("auth.firefox_open_error", { details: e });
   }
 }
 
@@ -222,11 +222,11 @@ async function verifyCookiesAfterLogin() {
       emit("verified");
     } else {
       // Não conseguiu - volta para 1.8 com mensagem de erro
-      error.value = "Não foi possível verificar o login. Certifique-se de estar logado no YouTube pelo Firefox.";
+      error.value = t("auth.login_not_verified");
       subStep.value = "login_firefox";
     }
   } catch (e) {
-    error.value = "Erro ao verificar: " + e.toString();
+    error.value = t("auth.verify_error", { details: e });
     subStep.value = "login_firefox";
   }
 }
@@ -236,26 +236,26 @@ async function verifyCookiesAfterLogin() {
   <div class="step1-5">
     <!-- Verificando disponibilidade (tenta cookies automaticamente) -->
     <template v-if="subStep === 'checking'">
-      <h2>🔍 Verificando Acesso</h2>
+      <h2>{{ $t('auth.checking_title') }}</h2>
       <div class="checking">
         <div class="spinner"></div>
-        <p>{{ statusMessage }}</p>
-        <span class="checking-hint">Isso geralmente leva poucos segundos</span>
+        <p>{{ $t(statusMessage) }}</p>
+        <span class="checking-hint">{{ $t('auth.hint_few_seconds') }}</span>
       </div>
     </template>
 
     <!-- Sucesso: Conteúdo acessível -->
     <template v-else-if="subStep === 'success'">
-      <h2>✅ Acesso Verificado</h2>
+      <h2>{{ $t('auth.verified_title') }}</h2>
       <div class="success">
         <span class="icon">✅</span>
         <div>
-          <strong>Acesso liberado!</strong>
-          <p v-if="useBrowserCookies">Autenticado automaticamente via Firefox.</p>
-          <p v-else-if="cookiesPath">Autenticado com o arquivo de cookies.</p>
-          <p v-else>O conteúdo está disponível publicamente.</p>
+          <strong>{{ $t('auth.granted') }}</strong>
+          <p v-if="useBrowserCookies">{{ $t('auth.via_firefox') }}</p>
+          <p v-else-if="cookiesPath">{{ $t('auth.via_file') }}</p>
+          <p v-else>{{ $t('auth.public') }}</p>
           <p v-if="isPlaylistOrRadio" class="playlist-note">
-            📋 Playlist/Rádio detectada - a análise completa será feita no próximo passo.
+            {{ $t('auth.playlist_note') }}
           </p>
         </div>
       </div>
@@ -263,30 +263,30 @@ async function verifyCookiesAfterLogin() {
 
     <!-- 1.6: Precisa de autenticação -->
     <template v-else-if="subStep === 'needs_auth'">
-      <h2>🔒 Autenticação Necessária</h2>
+      <h2>{{ $t('auth.needed_title') }}</h2>
       
       <div class="auth-card">
         <div class="auth-icon">🔐</div>
-        <h3>Este conteúdo precisa de autenticação</h3>
-        <p class="auth-reason">{{ error || "O vídeo é privado, com restrição de idade, ou exclusivo para membros." }}</p>
+        <h3>{{ $t('auth.needed_heading') }}</h3>
+        <p class="auth-reason">{{ error || $t('auth.needed_reason') }}</p>
         
         <div class="auth-options">
           <button @click="startAuthFlow" class="btn-primary">
-            🦊 Quero Autenticar
+            {{ $t('auth.want_auth') }}
           </button>
           <button @click="cancelAuth" class="btn-secondary">
-            ← Mudei de Ideia
+            {{ $t('auth.changed_mind') }}
           </button>
         </div>
         
         <p class="auth-note">
-          💡 Usaremos o Firefox para autenticar automaticamente - sem precisar exportar cookies!
+          {{ $t('auth.firefox_note') }}
         </p>
 
         <div class="expert-option">
-          <span class="expert-label">Avançado</span>
+          <span class="expert-label">{{ $t('auth.advanced') }}</span>
           <button @click="pickCookiesFile" class="btn-link expert-link">
-            📄 Usar um arquivo de cookies (cookies.txt)
+            {{ $t('auth.use_cookies_file') }}
           </button>
           <p v-if="fileError" class="file-error">⚠️ {{ fileError }}</p>
         </div>
@@ -295,32 +295,32 @@ async function verifyCookiesAfterLogin() {
 
     <!-- Conferindo o arquivo de cookies -->
     <template v-else-if="subStep === 'verifying_file'">
-      <h2>📄 Conferindo o Arquivo de Cookies</h2>
+      <h2>{{ $t('auth.checking_file_title') }}</h2>
       <div class="checking">
         <div class="spinner"></div>
-        <p>Testando se o arquivo libera o acesso...</p>
-        <span class="checking-hint">Isso pode levar alguns segundos</span>
+        <p>{{ $t('auth.testing_file') }}</p>
+        <span class="checking-hint">{{ $t('auth.hint_some_seconds') }}</span>
       </div>
     </template>
 
     <!-- 1.7: Tutorial Firefox -->
     <template v-else-if="subStep === 'firefox_tutorial'">
-      <h2>🦊 Configurar Firefox</h2>
+      <h2>{{ $t('auth.setup_firefox_title') }}</h2>
       
       <div class="tutorial-card">
-        <div class="step-indicator">Passo 1 de 3</div>
+        <div class="step-indicator">{{ $t('auth.step_of', { step: 1, total: 3 }) }}</div>
         
-        <h3>Você precisa ter o Firefox instalado</h3>
-        <p>Usamos o Firefox porque ele permite acessar os cookies de forma segura e automática.</p>
+        <h3>{{ $t('auth.need_firefox') }}</h3>
+        <p>{{ $t('auth.why_firefox') }}</p>
         
         <div class="firefox-download">
           <div class="firefox-logo">🦊</div>
           <div class="firefox-info">
             <strong>Mozilla Firefox</strong>
-            <span>Navegador rápido e privado</span>
+            <span>{{ $t('auth.firefox_tagline') }}</span>
           </div>
           <button @click="downloadFirefox" class="btn-download">
-            ⬇️ Baixar Firefox
+            {{ $t('auth.download_firefox') }}
           </button>
         </div>
         
@@ -330,51 +330,51 @@ async function verifyCookiesAfterLogin() {
         
         <div class="tutorial-actions">
           <button @click="checkFirefoxInstalled" class="btn-primary">
-            Já tenho o Firefox instalado →
+            {{ $t('auth.have_firefox') }}
           </button>
         </div>
         
         <button @click="backInAuthFlow" class="btn-link">
-          ← Voltar
+          {{ $t('common.back') }}
         </button>
       </div>
     </template>
 
     <!-- 1.7.1: Verificando Firefox -->
     <template v-else-if="subStep === 'checking_firefox'">
-      <h2>🔍 Verificando Firefox</h2>
+      <h2>{{ $t('auth.checking_firefox_title') }}</h2>
       <div class="checking">
         <div class="spinner"></div>
-        <p>Procurando instalação do Firefox...</p>
+        <p>{{ $t('auth.looking_firefox') }}</p>
       </div>
     </template>
 
     <!-- 1.8: Login no Firefox -->
     <template v-else-if="subStep === 'login_firefox'">
-      <h2>🔑 Fazer Login no YouTube</h2>
+      <h2>{{ $t('auth.login_title') }}</h2>
       
       <div class="tutorial-card">
-        <div class="step-indicator">Passo 2 de 3</div>
+        <div class="step-indicator">{{ $t('auth.step_of', { step: 2, total: 3 }) }}</div>
         
         <div class="firefox-found">
-          <span class="check">✓</span> Firefox encontrado!
+          <span class="check">✓</span> {{ $t('auth.firefox_found') }}
         </div>
         
-        <h3>Faça login no YouTube pelo Firefox</h3>
-        <p>Clique no botão abaixo para abrir o Firefox. Faça login na sua conta do YouTube e depois volte aqui.</p>
+        <h3>{{ $t('auth.login_heading') }}</h3>
+        <p>{{ $t('auth.login_text') }}</p>
         
         <div class="login-steps">
           <div class="login-step">
             <span class="step-num">1</span>
-            <span>Clique em "Abrir Firefox"</span>
+            <span>{{ $t('auth.login_step1') }}</span>
           </div>
           <div class="login-step">
             <span class="step-num">2</span>
-            <span>Faça login na sua conta do YouTube</span>
+            <span>{{ $t('auth.login_step2') }}</span>
           </div>
           <div class="login-step">
             <span class="step-num">3</span>
-            <span>Volte aqui e clique em "Verificar Login"</span>
+            <span>{{ $t('auth.login_step3') }}</span>
           </div>
         </div>
         
@@ -384,30 +384,30 @@ async function verifyCookiesAfterLogin() {
         
         <div class="tutorial-actions">
           <button @click="openFirefoxLogin" class="btn-firefox">
-            🦊 Abrir Firefox no YouTube
+            {{ $t('auth.open_firefox') }}
           </button>
           <button @click="verifyCookiesAfterLogin" class="btn-primary">
-            ✓ Verificar Login
+            {{ $t('auth.check_login') }}
           </button>
         </div>
         
         <button @click="backInAuthFlow" class="btn-link">
-          ← Voltar
+          {{ $t('common.back') }}
         </button>
       </div>
     </template>
 
     <!-- 1.9: Verificando cookies -->
     <template v-else-if="subStep === 'verifying_cookies'">
-      <h2>🍪 Verificando Autenticação</h2>
+      <h2>{{ $t('auth.verifying_title') }}</h2>
       
       <div class="tutorial-card">
-        <div class="step-indicator">Passo 3 de 3</div>
+        <div class="step-indicator">{{ $t('auth.step_of', { step: 3, total: 3 }) }}</div>
         
         <div class="checking">
           <div class="spinner"></div>
-          <p>Verificando se você está logado...</p>
-          <span class="checking-hint">Isso pode levar alguns segundos</span>
+          <p>{{ $t('auth.verifying_login') }}</p>
+          <span class="checking-hint">{{ $t('auth.hint_some_seconds') }}</span>
         </div>
       </div>
     </template>

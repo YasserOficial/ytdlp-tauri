@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "./i18n";
 import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -11,6 +12,7 @@ import Step3Format from "./components/Step3Format.vue";
 import Step4Destination from "./components/Step4Destination.vue";
 import StepProgress from "./components/StepProgress.vue";
 import UpdateNotice from "./components/UpdateNotice.vue";
+import LanguagePicker from "./components/LanguagePicker.vue";
 
 // Setup inicial
 const setupComplete = ref(false);
@@ -164,10 +166,10 @@ function prevStep() {
 
 const prevLabel = computed(() => {
   const step = currentStep.value;
-  if (step === 4) return "← Formato";
-  if (step === 3 && usesSelectionStep.value) return "← Itens";
-  if ((step === 3 || step === 2.5) && typeStepHasChoice.value) return "← Escolha";
-  return "← Link";
+  if (step === 4) return t("nav.back_format");
+  if (step === 3 && usesSelectionStep.value) return t("nav.back_items");
+  if ((step === 3 || step === 2.5) && typeStepHasChoice.value) return t("nav.back_choice");
+  return t("nav.back_link");
 });
 
 function cancelWizard() {
@@ -203,7 +205,7 @@ function startDownload() {
   downloadProgress.value.total = contentData.value.selectedItems.length || 1;
   downloadProgress.value.current = 0;
   downloadProgress.value.percent = 0;
-  downloadProgress.value.currentFile = "Preparando download...";
+  downloadProgress.value.currentFile = t("progress.preparing");
   downloadProgress.value.speed = "";
   downloadProgress.value.eta = "";
   downloadProgress.value.status = "starting";
@@ -407,8 +409,8 @@ function getIconStyle(index) {
         <button @click="prevStep" class="btn-secondary">
           {{ prevLabel }}
         </button>
-        <button @click="cancelWizard" class="btn-cancel" title="Descarta as escolhas e volta ao começo">
-          ✕ Cancelar
+        <button @click="cancelWizard" class="btn-cancel" :title="$t('nav.cancel_title')">
+          {{ $t('nav.cancel') }}
         </button>
       </div>
       <div v-else></div>
@@ -419,7 +421,7 @@ function getIconStyle(index) {
         :disabled="!canGoNext"
         class="btn-primary"
       >
-        Próximo →
+        {{ $t('nav.next') }}
       </button>
       
       <button 
@@ -428,17 +430,20 @@ function getIconStyle(index) {
         :disabled="!canGoNext"
         class="btn-download"
       >
-        🚀 Iniciar Download
+        {{ $t('nav.start_download') }}
       </button>
     </div>
 
     <div class="navigation" v-else-if="isDownloading">
       <div></div>
       <button @click="requestCancelDownload" class="btn-secondary" :disabled="cancelling">
-        {{ cancelling ? "Cancelando..." : "⏹ Cancelar download" }}
+        {{ cancelling ? $t('nav.cancelling') : $t('nav.cancel_download') }}
       </button>
     </div>
   </main>
+
+  <!-- Idioma: canto de cima, na preparação e nos passos -->
+  <LanguagePicker />
 
   <!-- Aviso de versão nova do app (depois da checagem das ferramentas) -->
   <UpdateNotice v-if="setupComplete" />

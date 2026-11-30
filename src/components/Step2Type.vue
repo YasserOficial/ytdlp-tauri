@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "../i18n";
 import { ref, onMounted, computed } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -32,7 +33,6 @@ const error = ref("");
 const detectedType = ref("");
 const contentInfo = ref(null);
 const userChoice = ref("");
-const loadingMessage = ref("Analisando URL...");
 
 // Detectar se é playlist/rádio pela URL
 const isPlaylistUrl = computed(() => {
@@ -43,6 +43,13 @@ const isPlaylistUrl = computed(() => {
 
 const isRadioUrl = computed(() => {
   return props.url.includes("list=RD") || props.url.includes("start_radio=1");
+});
+
+// Mensagem de espera conforme o tipo de URL (muda junto com o idioma)
+const loadingMessage = computed(() => {
+  if (isRadioUrl.value) return t("step2.loading_radio", { count: props.radioLimit });
+  if (isPlaylistUrl.value) return t("step2.loading_playlist");
+  return t("step2.loading_video");
 });
 
 onMounted(async () => {
@@ -60,15 +67,6 @@ onMounted(async () => {
 async function analyzeUrl() {
   loading.value = true;
   error.value = "";
-  
-  // Mensagem dinâmica baseada no tipo de URL
-  if (isRadioUrl.value) {
-    loadingMessage.value = `Buscando até ${props.radioLimit} vídeos da rádio...`;
-  } else if (isPlaylistUrl.value) {
-    loadingMessage.value = "Analisando playlist... (pode demorar alguns segundos)";
-  } else {
-    loadingMessage.value = "Analisando vídeo...";
-  }
   
   try {
     const result = await invoke("analyze_url", { 
@@ -144,24 +142,24 @@ function formatDuration(seconds) {
 
 <template>
   <div class="step2">
-    <h2>📋 Passo 2: Tipo de Conteúdo</h2>
+    <h2>{{ $t('step2.title') }}</h2>
     
     <div v-if="loading" class="loading">
       <div class="spinner"></div>
       <p>{{ loadingMessage }}</p>
       <div v-if="isPlaylistUrl" class="loading-hint">
         <span class="pulse-dot"></span>
-        <span>{{ isRadioUrl ? 'Rádios podem ter muitos vídeos' : 'Buscando informações da playlist' }}</span>
+        <span>{{ isRadioUrl ? $t('step2.radio_many') : $t('step2.fetching_playlist') }}</span>
       </div>
-      <span v-else class="hint">Buscando informações do conteúdo</span>
+      <span v-else class="hint">{{ $t('step2.fetching_content') }}</span>
     </div>
 
     <div v-else-if="error" class="error-box">
       <span class="icon">❌</span>
       <div>
-        <strong>Erro ao analisar URL</strong>
+        <strong>{{ $t('step2.analyze_error') }}</strong>
         <p>{{ error }}</p>
-        <button @click="analyzeUrl" class="btn-retry">🔄 Tentar novamente</button>
+        <button @click="analyzeUrl" class="btn-retry">{{ $t('common.retry') }}</button>
       </div>
     </div>
 
@@ -170,7 +168,7 @@ function formatDuration(seconds) {
       <div v-if="detectedType === 'video'" class="type-card active">
         <span class="type-icon">🎬</span>
         <div class="type-info">
-          <strong>Vídeo Único</strong>
+          <strong>{{ $t('step2.single_video') }}</strong>
           <p class="video-title">{{ contentInfo?.video?.title }}</p>
           <span v-if="contentInfo?.video?.duration" class="duration">{{ formatDuration(contentInfo.video.duration) }}</span>
         </div>
@@ -180,9 +178,9 @@ function formatDuration(seconds) {
       <div v-else-if="detectedType === 'playlist'" class="type-card active">
         <span class="type-icon">📃</span>
         <div class="type-info">
-          <strong>Playlist</strong>
+          <strong>{{ $t('step2.playlist') }}</strong>
           <p class="video-title">{{ contentInfo?.title }}</p>
-          <span class="count">{{ items.length }} vídeos</span>
+          <span class="count">{{ $t('step2.video_count', { count: items.length }) }}</span>
         </div>
       </div>
 
@@ -190,9 +188,9 @@ function formatDuration(seconds) {
       <div v-else-if="detectedType === 'radio'" class="type-card active">
         <span class="type-icon">📻</span>
         <div class="type-info">
-          <strong>Rádio / Mix</strong>
+          <strong>{{ $t('step2.radio') }}</strong>
           <p class="video-title">{{ contentInfo?.title }}</p>
-          <span class="count">{{ items.length }} vídeos encontrados</span>
+          <span class="count">{{ $t('step2.videos_found', { count: items.length }) }}</span>
         </div>
       </div>
 
@@ -201,12 +199,12 @@ function formatDuration(seconds) {
         <div class="info-box">
           <span class="icon">ℹ️</span>
           <div>
-            <strong>Vídeo dentro de {{ detectedType === 'video_with_radio' ? 'uma Rádio' : 'uma Playlist' }}</strong>
-            <p>O link contém um vídeo específico, mas também faz parte de uma coleção.</p>
+            <strong>{{ detectedType === 'video_with_radio' ? $t('step2.video_in_radio') : $t('step2.video_in_playlist') }}</strong>
+            <p>{{ $t('step2.in_collection') }}</p>
           </div>
         </div>
 
-        <p class="choice-label">O que você deseja fazer?</p>
+        <p class="choice-label">{{ $t('step2.what_to_do') }}</p>
 
         <div class="choice-options">
           <div 
@@ -214,7 +212,7 @@ function formatDuration(seconds) {
             @click="selectOption('single')"
           >
             <span class="choice-icon">🎬</span>
-            <strong>Baixar só este vídeo</strong>
+            <strong>{{ $t('step2.only_this') }}</strong>
             <p>{{ contentInfo?.video?.title }}</p>
           </div>
 
@@ -223,8 +221,8 @@ function formatDuration(seconds) {
             @click="selectOption('playlist')"
           >
             <span class="choice-icon">📥</span>
-            <strong>Baixar tudo</strong>
-            <p>Todos os {{ items.length }} vídeos da {{ detectedType === 'video_with_radio' ? 'rádio' : 'playlist' }}</p>
+            <strong>{{ $t('step2.download_all') }}</strong>
+            <p>{{ detectedType === 'video_with_radio' ? $t('step2.all_from_radio', { count: items.length }) : $t('step2.all_from_playlist', { count: items.length }) }}</p>
           </div>
 
           <div 
@@ -232,8 +230,8 @@ function formatDuration(seconds) {
             @click="selectOption('select')"
           >
             <span class="choice-icon">✅</span>
-            <strong>Selecionar itens</strong>
-            <p>Escolher quais vídeos baixar</p>
+            <strong>{{ $t('step2.select_items') }}</strong>
+            <p>{{ $t('step2.choose_which') }}</p>
           </div>
         </div>
       </div>
@@ -243,8 +241,8 @@ function formatDuration(seconds) {
         <div class="summary-info">
           <span class="summary-icon">📋</span>
           <div>
-            <strong>{{ items.length }} vídeos</strong> encontrados
-            <p>Clique em "Próximo" para escolher quais baixar</p>
+            <strong>{{ $t('step2.videos_found', { count: items.length }) }}</strong>
+            <p>{{ $t('step2.click_next') }}</p>
           </div>
         </div>
       </div>

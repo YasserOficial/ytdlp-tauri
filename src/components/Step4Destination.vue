@@ -59,33 +59,33 @@ function formatPath(path) {
 
 <template>
   <div class="step4">
-    <h2>📁 Passo 4: Destino do Download</h2>
+    <h2>{{ $t('dest.title') }}</h2>
     <p class="description">
-      Escolha onde salvar {{ mode === 'audio' ? 'os arquivos de áudio' : 'os vídeos' }}
+      {{ mode === 'audio' ? $t('dest.where_audio') : $t('dest.where_video') }}
     </p>
 
     <div class="destination-box">
       <div class="current-path" v-if="path">
         <span class="icon">📂</span>
         <div class="path-info">
-          <span class="label">Pasta selecionada:</span>
+          <span class="label">{{ $t('dest.selected') }}</span>
           <strong class="path">{{ path }}</strong>
         </div>
       </div>
 
       <div class="no-path" v-else>
         <span class="icon">📁</span>
-        <p>Nenhuma pasta selecionada</p>
+        <p>{{ $t('dest.none') }}</p>
       </div>
 
       <button @click="selectFolder" class="btn-select">
-        📂 {{ path ? 'Alterar pasta' : 'Selecionar pasta' }}
+        📂 {{ path ? $t('dest.change') : $t('dest.select') }}
       </button>
     </div>
 
     <!-- Pastas recentes -->
     <div v-if="recentPaths.length > 0" class="recent-section">
-      <h3>📋 Pastas recentes</h3>
+      <h3>{{ $t('dest.recent') }}</h3>
       <div class="recent-list">
         <div 
           v-for="(recentPath, index) in recentPaths" 
@@ -101,12 +101,12 @@ function formatPath(path) {
 
     <!-- Dicas -->
     <div class="tips">
-      <h3>💡 Dicas</h3>
+      <h3>{{ $t('dest.tips') }}</h3>
       <ul>
-        <li>Os arquivos serão salvos com o nome original do vídeo</li>
-        <li v-if="mode === 'audio'">Formato de saída: <strong>MP3</strong></li>
-        <li v-else>Formato de saída: <strong>MP4</strong></li>
-        <li>Se o arquivo já existir na pasta, ele é pulado</li>
+        <li>{{ $t('dest.tip_name') }}</li>
+        <li v-if="mode === 'audio'">{{ $t('dest.output_format') }} <strong>MP3</strong></li>
+        <li v-else>{{ $t('dest.output_format') }} <strong>MP4</strong></li>
+        <li>{{ $t('dest.tip_skip') }}</li>
       </ul>
     </div>
 
@@ -114,8 +114,8 @@ function formatPath(path) {
     <div class="final-summary" v-if="path">
       <span class="icon">🚀</span>
       <div>
-        <strong>Tudo pronto!</strong>
-        <p>Clique em "Iniciar Download" para começar.</p>
+        <strong>{{ $t('setup.ready') }}</strong>
+        <p>{{ $t('dest.click_start') }}</p>
       </div>
     </div>
   </div>

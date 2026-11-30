@@ -1,4 +1,6 @@
 use serde::{Deserialize, Serialize};
+pub mod i18n;
+pub use i18n::{t, tv};
 use std::process::{Command, Stdio};
 use std::io::{BufRead, BufReader};
 use std::env;
@@ -95,10 +97,7 @@ fn challenge_notice(text: &str) -> Option<String> {
             || lower.contains("no supported javascript runtime")
             || lower.contains("js runtime")
     })?;
-    Some(format!(
-        "O YouTube não liberou os formatos de vídeo. O desafio JavaScript precisa do Node.js no PATH.\n{}",
-        line.trim()
-    ))
+    Some(tv("error.js_runtime", &[("details", line.trim().to_string())]))
 }
 
 // Detectar a fonte da URL (YouTube, Instagram, Twitter, Vimeo, ou outros)
@@ -234,11 +233,11 @@ fn make_executable(path: &PathBuf) -> Result<(), String> {
     {
         use std::os::unix::fs::PermissionsExt;
         let mut perms = fs::metadata(path)
-            .map_err(|e| format!("Erro ao ler permissões: {}", e))?
+            .map_err(|e| tv("error.read_permissions", &[("details", e.to_string())]))?
             .permissions();
         perms.set_mode(0o755);
         fs::set_permissions(path, perms)
-            .map_err(|e| format!("Erro ao definir permissões: {}", e))?;
+            .map_err(|e| tv("error.set_permissions", &[("details", e.to_string())]))?;
     }
     #[cfg(not(unix))]
     {
@@ -293,7 +292,7 @@ fn friendly_download_error(lines: &[String]) -> String {
         return notice;
     }
     if text.contains("Sign in to confirm") || text.to_lowercase().contains("not a bot") {
-        return "O YouTube pediu para confirmar que você não é um robô. Entre com o Firefox e tente de novo.".to_string();
+        return t("error.youtube_bot");
     }
     let mut picked: Vec<&str> = lines
         .iter()
@@ -315,9 +314,9 @@ fn friendly_download_error(lines: &[String]) -> String {
         picked = picked[picked.len() - 6..].to_vec();
     }
     if picked.is_empty() {
-        "O download terminou com erro.".to_string()
+        t("error.download_failed")
     } else {
-        format!("O download terminou com erro:\n{}", picked.join("\n"))
+        tv("error.download_failed_details", &[("details", picked.join("\n"))])
     }
 }
 
@@ -383,8 +382,8 @@ async fn run_output(mut cmd: Command) -> Result<std::process::Output, String> {
     configure_command(&mut cmd);
     async_runtime::spawn_blocking(move || cmd.output())
         .await
-        .map_err(|e| format!("Erro ao esperar o yt-dlp: {}", e))?
-        .map_err(|e| format!("Erro ao executar yt-dlp: {}", e))
+        .map_err(|e| tv("error.wait_ytdlp", &[("details", e.to_string())]))?
+        .map_err(|e| tv("error.run_ytdlp", &[("details", e.to_string())]))
 }
 
 fn find_file_named(dir: &std::path::Path, name: &str) -> Option<PathBuf> {
@@ -481,17 +480,24 @@ async fn get_ytdlp_latest_version() -> Result<String, String> {
         .header("User-Agent", "ytdlp-tauri")
         .send()
         .await
-        .map_err(|e| format!("Erro ao verificar atualização: {}", e))?;
+        .map_err(|e| tv("error.check_update", &[("details", e.to_string())]))?;
 
     let json: serde_json::Value = response
         .json()
         .await
-        .map_err(|e| format!("Erro ao parsear resposta: {}", e))?;
+        .map_err(|e| tv("error.parse_response", &[("details", e.to_string())]))?;
 
     json["tag_name"]
         .as_str()
         .map(|s| s.to_string())
-        .ok_or_else(|| "Versão não encontrada".to_string())
+        .ok_or_else(|| t("error.version_not_found"))
+}
+
+/// A interface avisa o idioma escolhido, para as mensagens do Rust (erros,
+/// progresso) saírem no mesmo idioma.
+#[tauri::command]
+fn set_language(lang: String) {
+    i18n::set_language(&lang);
 }
 
 /// Versão nova do próprio app, consultada na última release do GitHub.
@@ -594,7 +600,7 @@ async fn update_ytdlp() -> Result<String, String> {
         }
     }
     
-    Ok("Atualizado".to_string())
+    Ok(t("tools.updated"))
 }
 
 #[tauri::command]
@@ -615,22 +621,22 @@ async fn download_ytdlp() -> Result<(), String> {
     // Baixar arquivo
     let response = reqwest::get(url)
         .await
-        .map_err(|e| format!("Erro ao baixar yt-dlp: {}", e))?;
+        .map_err(|e| tv("error.download_ytdlp", &[("details", e.to_string())]))?;
 
     if !response.status().is_success() {
-        return Err(format!("Erro HTTP ao baixar yt-dlp: {}", response.status()));
+        return Err(tv("error.download_ytdlp_http", &[("details", response.status().to_string())]));
     }
 
     let bytes = response.bytes()
         .await
-        .map_err(|e| format!("Erro ao ler dados: {}", e))?;
+        .map_err(|e| tv("error.read_data", &[("details", e.to_string())]))?;
 
     // Salvar arquivo
     let mut file = fs::File::create(&ytdlp_path)
-        .map_err(|e| format!("Erro ao criar arquivo: {}", e))?;
+        .map_err(|e| tv("error.create_file", &[("details", e.to_string())]))?;
     
     file.write_all(&bytes)
-        .map_err(|e| format!("Erro ao salvar arquivo: {}", e))?;
+        .map_err(|e| tv("error.save_file", &[("details", e.to_string())]))?;
 
     drop(file);
     make_executable(&ytdlp_path)?;
@@ -644,7 +650,7 @@ async fn download_ffmpeg() -> Result<(), String> {
         return download_ffmpeg_linux().await;
     }
     if !cfg!(target_os = "windows") {
-        return Err("Download automático de FFmpeg não suportado neste sistema".to_string());
+        return Err(t("error.ffmpeg_auto_unsupported"));
     }
 
     let tools_dir = get_app_tools_dir();
@@ -660,59 +666,59 @@ async fn download_ffmpeg() -> Result<(), String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(300)) // 5 minutos
         .build()
-        .map_err(|e| format!("Erro ao criar cliente HTTP: {}", e))?;
+        .map_err(|e| tv("error.http_client", &[("details", e.to_string())]))?;
 
     // Baixar arquivo
     let response = client.get(url)
         .send()
         .await
-        .map_err(|e| format!("Erro ao baixar FFmpeg: {}", e))?;
+        .map_err(|e| tv("error.download_ffmpeg", &[("details", e.to_string())]))?;
 
     if !response.status().is_success() {
-        return Err(format!("Erro HTTP: {}", response.status()));
+        return Err(tv("error.http", &[("details", response.status().to_string())]));
     }
 
     let bytes = response.bytes()
         .await
-        .map_err(|e| format!("Erro ao ler dados: {}", e))?;
+        .map_err(|e| tv("error.read_data", &[("details", e.to_string())]))?;
 
     // Salvar ZIP
     let mut file = fs::File::create(&zip_path)
-        .map_err(|e| format!("Erro ao criar arquivo: {}", e))?;
+        .map_err(|e| tv("error.create_file", &[("details", e.to_string())]))?;
     
     file.write_all(&bytes)
-        .map_err(|e| format!("Erro ao salvar arquivo: {}", e))?;
+        .map_err(|e| tv("error.save_file", &[("details", e.to_string())]))?;
 
     drop(file); // Fechar arquivo antes de abrir para leitura
 
     // Extrair apenas ffmpeg.exe e ffprobe.exe
     let file = fs::File::open(&zip_path)
-        .map_err(|e| format!("Erro ao abrir ZIP: {}", e))?;
+        .map_err(|e| tv("error.open_zip", &[("details", e.to_string())]))?;
     
     let mut archive = zip::ZipArchive::new(file)
-        .map_err(|e| format!("Erro ao ler ZIP: {}", e))?;
+        .map_err(|e| tv("error.read_zip", &[("details", e.to_string())]))?;
 
     let mut found_ffmpeg = false;
     let mut found_ffprobe = false;
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)
-            .map_err(|e| format!("Erro ao extrair: {}", e))?;
+            .map_err(|e| tv("error.extract", &[("details", e.to_string())]))?;
         
         let name = file.name().to_string();
         
         // Extrair apenas os executáveis que precisamos
         if name.ends_with("bin/ffmpeg.exe") {
             let mut outfile = fs::File::create(&ffmpeg_exe)
-                .map_err(|e| format!("Erro ao criar ffmpeg.exe: {}", e))?;
+                .map_err(|e| tv("error.create_ffmpeg_exe", &[("details", e.to_string())]))?;
             std::io::copy(&mut file, &mut outfile)
-                .map_err(|e| format!("Erro ao copiar ffmpeg.exe: {}", e))?;
+                .map_err(|e| tv("error.copy_ffmpeg_exe", &[("details", e.to_string())]))?;
             found_ffmpeg = true;
         } else if name.ends_with("bin/ffprobe.exe") {
             let mut outfile = fs::File::create(&ffprobe_exe)
-                .map_err(|e| format!("Erro ao criar ffprobe.exe: {}", e))?;
+                .map_err(|e| tv("error.create_ffprobe_exe", &[("details", e.to_string())]))?;
             std::io::copy(&mut file, &mut outfile)
-                .map_err(|e| format!("Erro ao copiar ffprobe.exe: {}", e))?;
+                .map_err(|e| tv("error.copy_ffprobe_exe", &[("details", e.to_string())]))?;
             found_ffprobe = true;
         }
         
@@ -725,7 +731,7 @@ async fn download_ffmpeg() -> Result<(), String> {
     let _ = fs::remove_file(&zip_path);
 
     if !found_ffmpeg || !found_ffprobe {
-        return Err("Não foi possível encontrar ffmpeg.exe e ffprobe.exe no ZIP".to_string());
+        return Err(t("error.ffmpeg_not_in_zip"));
     }
 
     Ok(())
@@ -744,30 +750,30 @@ async fn download_ffmpeg_linux() -> Result<(), String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(300))
         .build()
-        .map_err(|e| format!("Erro ao criar cliente HTTP: {}", e))?;
+        .map_err(|e| tv("error.http_client", &[("details", e.to_string())]))?;
 
     let response = client.get(url)
         .send()
         .await
-        .map_err(|e| format!("Erro ao baixar FFmpeg: {}", e))?;
+        .map_err(|e| tv("error.download_ffmpeg", &[("details", e.to_string())]))?;
 
     if !response.status().is_success() {
-        return Err(format!("Erro HTTP: {}", response.status()));
+        return Err(tv("error.http", &[("details", response.status().to_string())]));
     }
 
     let bytes = response.bytes()
         .await
-        .map_err(|e| format!("Erro ao ler dados: {}", e))?;
+        .map_err(|e| tv("error.read_data", &[("details", e.to_string())]))?;
 
     let mut file = fs::File::create(&archive_path)
-        .map_err(|e| format!("Erro ao criar arquivo: {}", e))?;
+        .map_err(|e| tv("error.create_file", &[("details", e.to_string())]))?;
     file.write_all(&bytes)
-        .map_err(|e| format!("Erro ao salvar arquivo: {}", e))?;
+        .map_err(|e| tv("error.save_file", &[("details", e.to_string())]))?;
     drop(file);
 
     let _ = fs::remove_dir_all(&extract_dir);
     fs::create_dir_all(&extract_dir)
-        .map_err(|e| format!("Erro ao criar pasta temporária: {}", e))?;
+        .map_err(|e| tv("error.create_temp_dir", &[("details", e.to_string())]))?;
 
     // output() em vez de status(): o tar não herda a saída, que no MCP é o canal do protocolo
     let mut tar = Command::new("tar");
@@ -775,24 +781,24 @@ async fn download_ffmpeg_linux() -> Result<(), String> {
     configure_command(&mut tar);
     let status = tar
         .output()
-        .map_err(|e| format!("Erro ao extrair FFmpeg com tar: {}", e))?
+        .map_err(|e| tv("error.extract_ffmpeg_tar", &[("details", e.to_string())]))?
         .status;
 
     if !status.success() {
-        return Err("Falha ao extrair o FFmpeg. O pacote xz-utils precisa estar instalado.".to_string());
+        return Err(t("error.ffmpeg_extract_xz"));
     }
 
     let ffmpeg_src = find_file_named(&extract_dir, "ffmpeg")
-        .ok_or_else(|| "ffmpeg não encontrado no pacote".to_string())?;
+        .ok_or_else(|| t("error.ffmpeg_not_in_package"))?;
     let ffprobe_src = find_file_named(&extract_dir, "ffprobe")
-        .ok_or_else(|| "ffprobe não encontrado no pacote".to_string())?;
+        .ok_or_else(|| t("error.ffprobe_not_in_package"))?;
 
     let ffmpeg_dest = tools_dir.join(ffmpeg_file_name());
     let ffprobe_dest = tools_dir.join(ffprobe_file_name());
     fs::copy(&ffmpeg_src, &ffmpeg_dest)
-        .map_err(|e| format!("Erro ao copiar ffmpeg: {}", e))?;
+        .map_err(|e| tv("error.copy_ffmpeg", &[("details", e.to_string())]))?;
     fs::copy(&ffprobe_src, &ffprobe_dest)
-        .map_err(|e| format!("Erro ao copiar ffprobe: {}", e))?;
+        .map_err(|e| tv("error.copy_ffprobe", &[("details", e.to_string())]))?;
     make_executable(&ffmpeg_dest)?;
     make_executable(&ffprobe_dest)?;
 
@@ -1032,10 +1038,10 @@ fn open_firefox_youtube() -> Result<(), String> {
         let mut cmd = Command::new(&firefox_path);
         cmd.arg("https://www.youtube.com/");
         configure_command(&mut cmd);
-        cmd.spawn().map_err(|e| format!("Erro ao abrir Firefox: {}", e))?;
+        cmd.spawn().map_err(|e| tv("error.open_firefox", &[("details", e.to_string())]))?;
         Ok(())
     } else {
-        Err("Firefox não encontrado".to_string())
+        Err(t("error.firefox_not_found"))
     }
 }
 
@@ -1069,7 +1075,7 @@ async fn check_firefox_youtube_cookies(url: String) -> Result<CookiesResult, Str
         if stderr.contains("Sign in") || stderr.contains("Private") || stderr.contains("unavailable") {
             Ok(CookiesResult {
                 valid: false,
-                error: Some("Faça login no YouTube pelo Firefox e tente novamente".to_string()),
+                error: Some(t("auth.login_firefox_retry")),
             })
         } else {
             Ok(CookiesResult {
@@ -1118,12 +1124,12 @@ async fn analyze_url(url: String, radio_limit: u32, cookies_path: Option<String>
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         remember_block(&stderr);
-        return Err(format!("Erro ao analisar URL: {}", stderr));
+        return Err(tv("error.analyze_url", &[("details", stderr.to_string())]));
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     let json: serde_json::Value = serde_json::from_str(&stdout)
-        .map_err(|e| format!("Erro ao parsear JSON: {}", e))?;
+        .map_err(|e| tv("error.parse_json", &[("details", e.to_string())]))?;
 
     // Determinar o tipo de conteúdo
     let content_type = if json.get("entries").is_some() {
@@ -1185,7 +1191,7 @@ async fn analyze_url(url: String, radio_limit: u32, cookies_path: Option<String>
                 
                 items.push(VideoItem {
                     id: id.to_string(),
-                    title: entry.get("title").and_then(|t| t.as_str()).unwrap_or("Sem título").to_string(),
+                    title: entry.get("title").and_then(|t| t.as_str()).map(str::to_string).unwrap_or_else(|| t("analysis.untitled")),
                     url: item_url,
                     duration: json_u64(entry.get("duration")),
                     channel: entry.get("channel").and_then(|c| c.as_str()).map(|s| s.to_string())
@@ -1202,7 +1208,7 @@ async fn analyze_url(url: String, radio_limit: u32, cookies_path: Option<String>
                 let found = items.iter().find(|item| item.id == video_id).cloned();
                 let mut video = found.unwrap_or_else(|| VideoItem {
                     id: video_id.clone(),
-                    title: "Vídeo do link".to_string(),
+                    title: t("analysis.linked_video"),
                     url: String::new(),
                     duration: None,
                     channel: None,
@@ -1218,7 +1224,7 @@ async fn analyze_url(url: String, radio_limit: u32, cookies_path: Option<String>
         if let Some(id) = json.get("id").and_then(|i| i.as_str()) {
             single_video = Some(VideoItem {
                 id: id.to_string(),
-                title: json.get("title").and_then(|t| t.as_str()).unwrap_or("Sem título").to_string(),
+                title: json.get("title").and_then(|t| t.as_str()).map(str::to_string).unwrap_or_else(|| t("analysis.untitled")),
                 url: url_clone.clone(),
                 duration: json_u64(json.get("duration")),
                 channel: json.get("channel").and_then(|c| c.as_str()).map(|s| s.to_string()),
@@ -1329,7 +1335,7 @@ async fn get_formats(url: String, cookies_path: Option<String>, use_browser_cook
         }
     }
     
-    Err("Não foi possível ler os formatos deste link.".to_string())
+    Err(t("error.formats_unreadable"))
 }
 
 #[tauri::command]
@@ -1398,7 +1404,7 @@ async fn run_download(
             progress: 0.0,
             speed: "".to_string(),
             eta: format!("{}s", pause.as_secs()),
-            filename: "O YouTube limitou as consultas. Aguardando para tentar de novo...".to_string(),
+            filename: t("progress.rate_limited"),
             current: 0,
             total: 1,
         });
@@ -1409,11 +1415,11 @@ async fn run_download(
                 progress: 0.0,
                 speed: "".to_string(),
                 eta: "".to_string(),
-                filename: "Download cancelado.".to_string(),
+                filename: t("progress.cancelled"),
                 current: 0,
                 total: 1,
             });
-            return Ok(DownloadOutcome { files: Vec::new(), warning: Some("Download cancelado.".to_string()), cancelled: true });
+            return Ok(DownloadOutcome { files: Vec::new(), warning: Some(t("progress.cancelled")), cancelled: true });
         }
     }
     let ytdlp = get_ytdlp_path();
@@ -1512,11 +1518,11 @@ async fn run_download(
         
         // Criar arquivo com uma URL por linha
         let mut batch_file = fs::File::create(&batch_path)
-            .map_err(|e| format!("Erro ao criar arquivo de batch: {}", e))?;
+            .map_err(|e| tv("error.create_batch", &[("details", e.to_string())]))?;
         
         for url in &urls_to_download {
             writeln!(batch_file, "{}", url)
-                .map_err(|e| format!("Erro ao escrever no arquivo de batch: {}", e))?;
+                .map_err(|e| tv("error.write_batch", &[("details", e.to_string())]))?;
         }
         
         // Usar -a para ler URLs do arquivo
@@ -1538,7 +1544,7 @@ async fn run_download(
         progress: 0.0,
         speed: "".to_string(),
         eta: "".to_string(),
-        filename: "Iniciando download...".to_string(),
+        filename: t("progress.starting"),
         current: 0,
         total: total_items,
     });
@@ -1550,7 +1556,7 @@ async fn run_download(
         .stderr(Stdio::piped());
     configure_command(&mut cmd);
     let mut child = cmd.spawn()
-        .map_err(|e| format!("Erro ao executar yt-dlp: {}", e))?;
+        .map_err(|e| tv("error.run_ytdlp", &[("details", e.to_string())]))?;
     if let Ok(mut pid) = DOWNLOAD_PID.lock() {
         *pid = Some(child.id());
     }
@@ -1559,8 +1565,8 @@ async fn run_download(
         kill_process_tree(child.id());
     }
 
-    let stdout = child.stdout.take().ok_or("Falha ao capturar stdout")?;
-    let stderr = child.stderr.take().ok_or("Falha ao capturar stderr")?;
+    let stdout = child.stdout.take().ok_or_else(|| t("error.capture_stdout"))?;
+    let stderr = child.stderr.take().ok_or_else(|| t("error.capture_stderr"))?;
     let stderr_task = std::thread::spawn(move || {
         let reader = BufReader::new(stderr);
         let mut lines = Vec::new();
@@ -1658,7 +1664,7 @@ async fn run_download(
                     progress: 99.0,
                     speed: "".to_string(),
                     eta: "".to_string(),
-                    filename: format!("Mesclando: {}", last_filename),
+                    filename: tv("progress.merging", &[("details", last_filename.to_string())]),
                     current: current_item,
                     total: total_items,
                 });
@@ -1674,7 +1680,7 @@ async fn run_download(
                     progress: 99.0,
                     speed: "".to_string(),
                     eta: "".to_string(),
-                    filename: format!("Convertendo: {}", last_filename),
+                    filename: tv("progress.converting", &[("details", last_filename.to_string())]),
                     current: current_item,
                     total: total_items,
                 });
@@ -1686,7 +1692,7 @@ async fn run_download(
                     progress: 0.0,
                     speed: "".to_string(),
                     eta: "".to_string(),
-                    filename: format!("Pulando item com erro... ({})", current_item),
+                    filename: tv("progress.skipping", &[("item", current_item.to_string())]),
                     current: current_item,
                     total: total_items,
                 });
@@ -1704,7 +1710,7 @@ async fn run_download(
             output_paths.push(path);
         }
     }
-    let status = child.wait().map_err(|e| format!("Erro ao aguardar processo: {}", e));
+    let status = child.wait().map_err(|e| tv("error.wait_process", &[("details", e.to_string())]));
     if let Ok(mut pid) = DOWNLOAD_PID.lock() {
         *pid = None;
     }
@@ -1723,7 +1729,7 @@ async fn run_download(
             progress: 100.0,
             speed: "".to_string(),
             eta: "".to_string(),
-            filename: "Download concluído!".to_string(),
+            filename: t("progress.completed"),
             current: total_items,
             total: total_items,
         });
@@ -1733,7 +1739,7 @@ async fn run_download(
     // Falhou ou foi cancelado: tira só as sobras. O que terminou fica na pasta.
     remove_partial_outputs(&output_paths, &files);
     let message = if cancelled {
-        "Download cancelado.".to_string()
+        t("progress.cancelled")
     } else {
         friendly_download_error(&stderr_lines)
     };
@@ -1756,7 +1762,7 @@ async fn run_download(
         progress: 0.0,
         speed: "".to_string(),
         eta: "".to_string(),
-        filename: "Erro no download".to_string(),
+        filename: t("progress.error"),
         current: current_item,
         total: total_items,
     });
@@ -1781,7 +1787,7 @@ fn open_folder(path: String) -> Result<(), String> {
         cmd.arg(&path);
         configure_command(&mut cmd);
         cmd.spawn()
-            .map_err(|e| format!("Erro ao abrir pasta: {}", e))?;
+            .map_err(|e| tv("error.open_folder", &[("details", e.to_string())]))?;
     }
     
     #[cfg(target_os = "macos")]
@@ -1789,7 +1795,7 @@ fn open_folder(path: String) -> Result<(), String> {
         Command::new("open")
             .arg(&path)
             .spawn()
-            .map_err(|e| format!("Erro ao abrir pasta: {}", e))?;
+            .map_err(|e| tv("error.open_folder", &[("details", e.to_string())]))?;
     }
     
     #[cfg(target_os = "linux")]
@@ -1797,7 +1803,7 @@ fn open_folder(path: String) -> Result<(), String> {
         Command::new("xdg-open")
             .arg(&path)
             .spawn()
-            .map_err(|e| format!("Erro ao abrir pasta: {}", e))?;
+            .map_err(|e| tv("error.open_folder", &[("details", e.to_string())]))?;
     }
     
     Ok(())
@@ -1848,7 +1854,7 @@ fn parse_agent_flags(args: &[String]) -> Result<AgentFlags, String> {
             *index += 1;
             args.get(*index)
                 .cloned()
-                .ok_or_else(|| format!("Falta o valor de {arg}"))
+                .ok_or_else(|| tv("agent.missing_value", &[("arg", arg.to_string())]))
         };
         match arg.as_str() {
             "--firefox" => flags.firefox = true,
@@ -1857,7 +1863,7 @@ fn parse_agent_flags(args: &[String]) -> Result<AgentFlags, String> {
                 let value = take(&mut index)?;
                 flags.radio_limit = value
                     .parse()
-                    .map_err(|_| format!("--radio-limit inválido: {value}"))?;
+                    .map_err(|_| tv("agent.bad_radio_limit", &[("value", value.to_string())]))?;
             }
             "--cookies" => flags.cookies = Some(take(&mut index)?),
             "--mode" => flags.mode = Some(take(&mut index)?),
@@ -1865,7 +1871,7 @@ fn parse_agent_flags(args: &[String]) -> Result<AgentFlags, String> {
             "--out" => flags.out = Some(take(&mut index)?),
             "--item" => flags.items.push(take(&mut index)?),
             value if value.starts_with('-') => {
-                return Err(format!("Opção desconhecida: {value}"));
+                return Err(tv("agent.unknown_option", &[("value", value.to_string())]));
             }
             value => flags.positionals.push(value.to_string()),
         }
@@ -1874,34 +1880,8 @@ fn parse_agent_flags(args: &[String]) -> Result<AgentFlags, String> {
     Ok(flags)
 }
 
-fn agent_help() -> &'static str {
-    "\
-Uso manual: ytdlp-tauri-agent <comando> [opções]
-Servidor MCP: ytdlp-tauri-agent mcp
-Sem argumentos e com a entrada em pipe, também sobe o MCP.
-
-Comandos:
-  tools                         mostra yt-dlp e FFmpeg, instala o que faltar e atualiza o yt-dlp
-  analyze <url>                 lista vídeo ou itens de playlist/rádio
-  formats <url>                 lista qualidades de vídeo e áudio
-  download <url>                baixa com o mesmo fluxo da interface
-  mcp                           servidor MCP em stdin/stdout
-
-Opções:
-  --firefox                     usa os cookies do Firefox desta máquina
-  --cookies <arquivo>           usa um arquivo de cookies no formato Netscape
-  --radio-limit <n>             limite de itens de rádio (padrão 50)
-  --mode video|audio            obrigatório no download
-  --quality <valor>             1080p, 720p, best, 320, 192... obrigatório no download
-  --out <pasta>                 pasta de destino, obrigatória no download
-  --item <url>                  baixa só esta URL (pode repetir)
-  --quiet                       omite o progresso e imprime só o resultado
-
-A saída é uma linha JSON por evento. O resultado termina com \"event\":\"result\".
-O yt-dlp do app é atualizado sozinho quando há versão nova (checagem a cada 6 horas);
-quando isso acontece, o resultado traz \"ytdlp_updated\".
-Se houver versão nova do próprio app/agente, o `tools` traz \"app_update\".
-"
+fn agent_help() -> String {
+    t("agent.help")
 }
 
 /// De quanto em quanto tempo o agente pergunta ao GitHub se há yt-dlp novo.
@@ -2092,9 +2072,7 @@ fn validate_download_request(mode: &str, quality: &str) -> Result<(), String> {
             if quality == "best" || quality_height(quality).is_some() {
                 Ok(())
             } else {
-                Err(format!(
-                    "Qualidade de vídeo inválida: {quality}. Use best ou uma altura como 1080p, 720p, 480p ou 360p."
-                ))
+                Err(tv("agent.bad_video_quality", &[("quality", quality.to_string())]))
             }
         }
         "audio" => {
@@ -2105,12 +2083,10 @@ fn validate_download_request(mode: &str, quality: &str) -> Result<(), String> {
             if quality == "best" || bitrate_ok {
                 Ok(())
             } else {
-                Err(format!(
-                    "Qualidade de áudio inválida: {quality}. Use best ou um bitrate em kbps, como 320, 256, 192 ou 128."
-                ))
+                Err(tv("agent.bad_audio_quality", &[("quality", quality.to_string())]))
             }
         }
-        _ => Err("O modo precisa ser video ou audio".to_string()),
+        _ => Err(t("agent.mode_invalid")),
     }
 }
 
@@ -2163,7 +2139,7 @@ async fn agent_main(args: Vec<String>) -> i32 {
                 Ok(0)
             }
             "analyze" => {
-                let url = url.ok_or("Informe a URL")?;
+                let url = url.ok_or_else(|| t("agent.need_url"))?;
                 let updated = ensure_tools_ready().await?;
                 let result = analyze_url(url, flags.radio_limit, cookies, Some(firefox)).await?;
                 print_agent_json(&with_update(
@@ -2177,7 +2153,7 @@ async fn agent_main(args: Vec<String>) -> i32 {
                 Ok(0)
             }
             "formats" => {
-                let url = url.ok_or("Informe a URL")?;
+                let url = url.ok_or_else(|| t("agent.need_url"))?;
                 let updated = ensure_tools_ready().await?;
                 let result = get_formats(url, cookies, Some(firefox)).await?;
                 print_agent_json(&with_update(
@@ -2191,15 +2167,15 @@ async fn agent_main(args: Vec<String>) -> i32 {
                 Ok(0)
             }
             "download" => {
-                let url = url.ok_or("Informe a URL")?;
-                let mode = flags.mode.clone().ok_or("Informe --mode video ou --mode audio")?;
-                let quality = flags.quality.clone().ok_or("Informe --quality")?;
+                let url = url.ok_or_else(|| t("agent.need_url"))?;
+                let mode = flags.mode.clone().ok_or_else(|| t("agent.need_mode"))?;
+                let quality = flags.quality.clone().ok_or_else(|| t("agent.need_quality"))?;
                 validate_download_request(&mode, &quality)?;
                 let destination = flags
                     .out
                     .as_deref()
                     .map(expand_home)
-                    .ok_or("Informe --out com a pasta de destino")?;
+                    .ok_or_else(|| t("agent.need_out"))?;
                 let updated = ensure_tools_ready().await?;
                 let options = DownloadOptions {
                     url,
@@ -2235,7 +2211,7 @@ async fn agent_main(args: Vec<String>) -> i32 {
                 ));
                 Ok(if outcome.warning.is_some() { 2 } else { 0 })
             }
-            other => Err(format!("Comando desconhecido: {other}")),
+            other => Err(tv("agent.unknown_command", &[("command", other.to_string())])),
         }
     };
 
@@ -2295,56 +2271,56 @@ fn mcp_tools() -> serde_json::Value {
     serde_json::json!([
         {
             "name": "check_tools",
-            "description": "Mostra as versões do yt-dlp e do FFmpeg nesta máquina, avisa se há yt-dlp novo e instala o que faltar. Se houver versão nova do próprio app, traz `app_update`. As outras ferramentas já instalam o que faltar sozinhas; esta é só para conferir.",
+            "description": "Shows the yt-dlp and FFmpeg versions on this machine, reports a newer yt-dlp and installs whatever is missing. If there is a newer version of the app itself, includes `app_update`. The other tools already install what is missing on their own; this one is just for checking.",
             "inputSchema": { "type": "object", "properties": {} }
         },
         {
             "name": "analyze_url",
-            "description": "Analisa uma URL. Vídeo único ou lista de itens de playlist e rádio, com título, link e duração. Para um vídeo dentro de playlist, `video` traz só o vídeo do link.",
+            "description": "Analyzes a URL. A single video or the list of items of a playlist or radio, with title, link and duration. For a video inside a playlist, `video` holds just the linked video.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "url": { "type": "string", "description": "URL do vídeo, playlist ou rádio" },
-                    "radio_limit": { "type": "integer", "description": "Máximo de itens quando a URL é uma rádio. Padrão 50." },
-                    "firefox": { "type": "boolean", "description": "Usar os cookies do Firefox desta máquina" },
-                    "cookies": { "type": "string", "description": "Caminho de um arquivo de cookies Netscape (aceita ~)" }
+                    "url": { "type": "string", "description": "URL of the video, playlist or radio" },
+                    "radio_limit": { "type": "integer", "description": "Maximum number of items when the URL is a radio. Default 50." },
+                    "firefox": { "type": "boolean", "description": "Use the cookies of Firefox on this machine" },
+                    "cookies": { "type": "string", "description": "Path to a Netscape cookies file (accepts ~)" }
                 },
                 "required": ["url"]
             }
         },
         {
             "name": "list_formats",
-            "description": "Lista as qualidades de vídeo e áudio disponíveis para a URL.",
+            "description": "Lists the video and audio qualities available for the URL.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "url": { "type": "string" },
-                    "firefox": { "type": "boolean", "description": "Usar os cookies do Firefox desta máquina" },
-                    "cookies": { "type": "string", "description": "Caminho de um arquivo de cookies Netscape (aceita ~)" }
+                    "firefox": { "type": "boolean", "description": "Use the cookies of Firefox on this machine" },
+                    "cookies": { "type": "string", "description": "Path to a Netscape cookies file (accepts ~)" }
                 },
                 "required": ["url"]
             }
         },
         {
             "name": "download",
-            "description": "Baixa vídeo ou áudio com o mesmo fluxo da interface: formato por site, FFmpeg, cookies e limpeza se falhar. Um download por vez. Manda notifications/progress quando a chamada traz progressToken e pode ser interrompido com cancel_download ou notifications/cancelled. Se parte de uma lista falhar, os arquivos prontos ficam e o resultado traz `warning`.",
+            "description": "Downloads video or audio with the same flow as the app: per-site format, FFmpeg, cookies and cleanup on failure. One download at a time. Sends notifications/progress when the call includes progressToken and can be stopped with cancel_download or notifications/cancelled. If part of a list fails, the finished files stay and the result includes `warning`.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "url": { "type": "string" },
                     "mode": { "type": "string", "enum": ["video", "audio"] },
-                    "quality": { "type": "string", "description": "Vídeo: best ou uma altura (1080p, 720p, 480p, 360p...). Áudio: best ou um bitrate em kbps (320, 256, 192, 128)." },
-                    "out": { "type": "string", "description": "Pasta de destino (aceita ~)" },
-                    "firefox": { "type": "boolean", "description": "Usar os cookies do Firefox desta máquina" },
-                    "cookies": { "type": "string", "description": "Caminho de um arquivo de cookies Netscape (aceita ~)" },
-                    "items": { "type": "array", "items": { "type": "string" }, "description": "URLs escolhidas de uma playlist. Vazio baixa a URL principal." }
+                    "quality": { "type": "string", "description": "Video: best or a height (1080p, 720p, 480p, 360p...). Audio: best or a bitrate in kbps (320, 256, 192, 128)." },
+                    "out": { "type": "string", "description": "Destination folder (accepts ~)" },
+                    "firefox": { "type": "boolean", "description": "Use the cookies of Firefox on this machine" },
+                    "cookies": { "type": "string", "description": "Path to a Netscape cookies file (accepts ~)" },
+                    "items": { "type": "array", "items": { "type": "string" }, "description": "URLs picked from a playlist. Empty downloads the main URL." }
                 },
                 "required": ["url", "mode", "quality", "out"]
             }
         },
         {
             "name": "cancel_download",
-            "description": "Interrompe o download em andamento. Os arquivos que já terminaram ficam na pasta.",
+            "description": "Stops the running download. Files that already finished stay in the folder.",
             "inputSchema": { "type": "object", "properties": {} }
         }
     ])
@@ -2358,9 +2334,9 @@ struct McpDownloadSlot;
 
 impl McpDownloadSlot {
     fn take(request_id: &serde_json::Value) -> Result<Self, String> {
-        let mut slot = MCP_DOWNLOAD.lock().map_err(|_| "Estado do download indisponível".to_string())?;
+        let mut slot = MCP_DOWNLOAD.lock().map_err(|_| t("agent.download_state_unavailable"))?;
         if slot.is_some() {
-            return Err("Já há um download em andamento. Espere terminar ou use cancel_download.".to_string());
+            return Err(t("agent.download_running"));
         }
         *slot = Some(request_id.clone());
         Ok(McpDownloadSlot)
@@ -2393,26 +2369,26 @@ async fn mcp_call_tool(
             ))
         }
         "analyze_url" => {
-            let url = mcp_arg_string(args, "url").ok_or("Informe url")?;
+            let url = mcp_arg_string(args, "url").ok_or_else(|| t("agent.need_url_mcp"))?;
             let radio_limit = args.get("radio_limit").and_then(|value| value.as_u64()).unwrap_or(50) as u32;
             let updated = ensure_tools_ready().await?;
             let analysis = analyze_url(url, radio_limit, cookies, Some(firefox)).await?;
             Ok(with_update(serde_json::json!({ "ok": true, "analysis": analysis }), updated))
         }
         "list_formats" => {
-            let url = mcp_arg_string(args, "url").ok_or("Informe url")?;
+            let url = mcp_arg_string(args, "url").ok_or_else(|| t("agent.need_url_mcp"))?;
             let updated = ensure_tools_ready().await?;
             let formats = get_formats(url, cookies, Some(firefox)).await?;
             Ok(with_update(serde_json::json!({ "ok": true, "formats": formats }), updated))
         }
         "download" => {
-            let url = mcp_arg_string(args, "url").ok_or("Informe url")?;
-            let mode = mcp_arg_string(args, "mode").ok_or("Informe mode video ou audio")?;
-            let quality = mcp_arg_string(args, "quality").ok_or("Informe quality")?;
+            let url = mcp_arg_string(args, "url").ok_or_else(|| t("agent.need_url_mcp"))?;
+            let mode = mcp_arg_string(args, "mode").ok_or_else(|| t("agent.need_mode_mcp"))?;
+            let quality = mcp_arg_string(args, "quality").ok_or_else(|| t("agent.need_quality_mcp"))?;
             validate_download_request(&mode, &quality)?;
             let destination = mcp_arg_string(args, "out")
                 .map(|path| expand_home(&path))
-                .ok_or("Informe out com a pasta de destino")?;
+                .ok_or_else(|| t("agent.need_out_mcp"))?;
             let items = args.get("items").and_then(|value| value.as_array()).map(|list| {
                 list.iter().filter_map(|item| item.as_str().map(|text| text.to_string())).collect::<Vec<_>>()
             });
@@ -2443,7 +2419,7 @@ async fn mcp_call_tool(
                     }
                     last_sent = value;
                     last_status = progress.status.clone();
-                    let mut message = format!("{} ({} de {})", progress.status, progress.current.max(1), progress.total);
+                    let mut message = tv("agent.progress_counter", &[("status", progress.status.clone()), ("current", progress.current.max(1).to_string()), ("total", progress.total.to_string())]);
                     if !progress.filename.is_empty() {
                         message.push_str(&format!(" {}", progress.filename));
                     }
@@ -2451,7 +2427,7 @@ async fn mcp_call_tool(
                         message.push_str(&format!(" · {}", progress.speed));
                     }
                     if !progress.eta.is_empty() {
-                        message.push_str(&format!(" · faltam {}", progress.eta));
+                        message.push_str(&format!(" · {}", tv("agent.progress_eta", &[("eta", progress.eta.clone())])));
                     }
                     mcp_write(&serde_json::json!({
                         "jsonrpc": "2.0",
@@ -2484,10 +2460,10 @@ async fn mcp_call_tool(
             Ok(serde_json::json!({
                 "ok": true,
                 "cancelled": running,
-                "message": if running { "Download interrompido." } else { "Nenhum download em andamento." },
+                "message": if running { t("agent.download_stopped") } else { t("agent.no_download") },
             }))
         }
-        other => Err(format!("Ferramenta desconhecida: {other}")),
+        other => Err(tv("agent.unknown_tool", &[("tool", other.to_string())])),
     }
 }
 
@@ -2510,7 +2486,7 @@ fn read_mcp_message(reader: &mut impl std::io::BufRead) -> Result<Option<serde_j
                 .unwrap_or("")
                 .trim()
                 .parse()
-                .map_err(|_| "Content-Length inválido".to_string())?;
+                .map_err(|_| t("agent.bad_content_length"))?;
             loop {
                 let mut extra = String::new();
                 let extra_read = reader.read_line(&mut extra).map_err(|error| error.to_string())?;
@@ -2591,7 +2567,7 @@ fn handle_mcp_message(message: &serde_json::Value, workers: &mut Vec<std::thread
                 mcp_result(&id, result);
             }));
         }
-        _ => mcp_error(&id, -32601, format!("Método não suportado: {method}")),
+        _ => mcp_error(&id, -32601, tv("agent.unknown_method", &[("method", method.to_string())])),
     }
 }
 
@@ -2631,7 +2607,21 @@ fn wants_mcp(args: &[String]) -> bool {
 /// Entrada sem interface.
 /// Comando na linha vira uso manual. `mcp`, ou a entrada em pipe sem argumentos, fala MCP.
 pub fn run_agent() -> i32 {
-    let args: Vec<String> = env::args().skip(1).collect();
+    let mut args: Vec<String> = env::args().skip(1).collect();
+    // Idioma: --lang <idioma> em qualquer posição, YTDLP_GUI_LANG ou o do sistema.
+    if let Ok(lang) = env::var("YTDLP_GUI_LANG") {
+        if !lang.trim().is_empty() {
+            i18n::set_language(&lang);
+        }
+    }
+    if let Some(position) = args.iter().position(|arg| arg == "--lang") {
+        if let Some(lang) = args.get(position + 1).cloned() {
+            i18n::set_language(&lang);
+            args.drain(position..=position + 1);
+        } else {
+            args.remove(position);
+        }
+    }
     if wants_mcp(&args) {
         return run_mcp();
     }
@@ -2647,6 +2637,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
+            set_language,
             check_app_update,
             check_tools,
             download_ytdlp,

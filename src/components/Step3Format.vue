@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "../i18n";
 import { ref, onMounted, computed } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -104,9 +105,9 @@ const sizeColor = computed(() => {
 const sizeLabel = computed(() => {
   const size = estimatedSize.value;
   if (size === 0) return "";
-  if (size <= 300) return "Tamanho pequeno";
-  if (size <= 1024) return "Tamanho médio";
-  return "Tamanho grande";
+  if (size <= 300) return t("fmt.size_small");
+  if (size <= 1024) return t("fmt.size_medium");
+  return t("fmt.size_large");
 });
 
 onMounted(async () => {
@@ -157,55 +158,55 @@ function selectQuality(q) {
 
 const videoQualities = computed(() => {
   const labels = {
-    best: ["Melhor qualidade", "Maior resolução disponível"],
-    "1080p": ["1080p (Full HD)", "até 1080p de altura"],
-    "720p": ["720p (HD)", "até 720p de altura"],
-    "480p": ["480p (SD)", "até 480p de altura"],
-    "360p": ["360p", "até 360p de altura"],
-    "240p": ["240p", "até 240p de altura"],
-    "144p": ["144p", "até 144p de altura"],
+    best: [t("fmt.best"), t("fmt.best_video_desc")],
+    "1080p": ["1080p (Full HD)", null],
+    "720p": ["720p (HD)", null],
+    "480p": ["480p (SD)", null],
+    "360p": ["360p", null],
+    "240p": ["240p", null],
+    "144p": ["144p", null],
   };
   return (formats.value.video || []).map((id) => {
     const known = labels[id];
     return {
       id,
       label: known ? known[0] : id,
-      desc: known ? known[1] : `até ${id} de altura`,
+      desc: (known && known[1]) || t("fmt.up_to_height", { height: id }),
     };
   });
 });
 
 const audioQualities = computed(() => [
-  { id: "best", label: "Melhor qualidade", desc: "Maior bitrate disponível" },
-  { id: "320", label: "320 kbps", desc: "Alta qualidade" },
-  { id: "256", label: "256 kbps", desc: "Boa qualidade" },
-  { id: "192", label: "192 kbps", desc: "Qualidade média" },
-  { id: "128", label: "128 kbps", desc: "Qualidade padrão" },
+  { id: "best", label: t("fmt.best"), desc: t("fmt.best_audio_desc") },
+  { id: "320", label: "320 kbps", desc: t("fmt.audio_high") },
+  { id: "256", label: "256 kbps", desc: t("fmt.audio_good") },
+  { id: "192", label: "192 kbps", desc: t("fmt.audio_medium") },
+  { id: "128", label: "128 kbps", desc: t("fmt.audio_standard") },
 ]);
 </script>
 
 <template>
   <div class="step3">
-    <h2>🎚 Passo 3: Formato e Qualidade</h2>
+    <h2>{{ $t('fmt.title') }}</h2>
 
     <div v-if="loading" class="loading">
       <div class="spinner"></div>
-      <p>Buscando formatos disponíveis...</p>
+      <p>{{ $t('fmt.loading') }}</p>
     </div>
 
     <div v-else-if="error" class="error-box">
       <span class="icon">❌</span>
       <div>
-        <strong>Erro ao buscar formatos</strong>
+        <strong>{{ $t('fmt.error') }}</strong>
         <p>{{ error }}</p>
-        <button @click="fetchFormats" class="btn-retry">🔄 Tentar novamente</button>
+        <button @click="fetchFormats" class="btn-retry">{{ $t('common.retry') }}</button>
       </div>
     </div>
 
     <div v-else class="format-selection">
       <!-- Seleção de modo -->
       <div class="mode-selection">
-        <h3>O que você deseja baixar?</h3>
+        <h3>{{ $t('fmt.what') }}</h3>
         
         <div class="mode-options">
           <div 
@@ -214,8 +215,8 @@ const audioQualities = computed(() => [
           >
             <span class="mode-icon">🎵</span>
             <div class="mode-info">
-              <strong>Apenas Áudio</strong>
-              <p>Extrair somente a música (MP3)</p>
+              <strong>{{ $t('fmt.audio_only') }}</strong>
+              <p>{{ $t('fmt.audio_only_desc') }}</p>
             </div>
           </div>
 
@@ -225,8 +226,8 @@ const audioQualities = computed(() => [
           >
             <span class="mode-icon">🎬</span>
             <div class="mode-info">
-              <strong>Vídeo Completo</strong>
-              <p>Baixar vídeo com áudio (MP4)</p>
+              <strong>{{ $t('fmt.full_video') }}</strong>
+              <p>{{ $t('fmt.full_video_desc') }}</p>
             </div>
           </div>
         </div>
@@ -234,7 +235,7 @@ const audioQualities = computed(() => [
 
       <!-- Seleção de qualidade -->
       <div v-if="mode" class="quality-selection">
-        <h3>Selecione a qualidade:</h3>
+        <h3>{{ $t('fmt.pick_quality') }}</h3>
         
         <!-- Qualidades de áudio -->
         <div v-if="mode === 'audio'" class="quality-options">
@@ -279,11 +280,13 @@ const audioQualities = computed(() => [
       <div v-if="mode && quality" class="summary">
         <span class="icon">✅</span>
         <div>
-          <strong>Configuração selecionada:</strong>
+          <strong>{{ $t('fmt.selected') }}</strong>
           <p>
-            {{ mode === 'audio' ? '🎵 Áudio' : '🎬 Vídeo' }} 
-            em {{ quality === 'best' ? 'melhor qualidade' : quality }}
-            para {{ selectedItems.length }} {{ selectedItems.length === 1 ? 'item' : 'itens' }}
+            {{ $t('fmt.summary', {
+              mode: mode === 'audio' ? $t('fmt.mode_audio') : $t('fmt.mode_video'),
+              quality: quality === 'best' ? $t('fmt.best_lower') : quality,
+              items: $t('fmt.items', { count: selectedItems.length }),
+            }) }}
           </p>
         </div>
       </div>
@@ -314,8 +317,8 @@ const audioQualities = computed(() => [
           </div>
         </div>
         <p class="size-disclaimer">
-          <span v-if="isApproximate">* Estimativa aproximada (4min por item). O tamanho real pode variar bastante.</span>
-          <span v-else>* Estimativa baseada na duração total. O tamanho real pode variar.</span>
+          <span v-if="isApproximate">{{ $t('fmt.estimate_rough') }}</span>
+          <span v-else>{{ $t('fmt.estimate_duration') }}</span>
         </p>
       </div>
       </div>

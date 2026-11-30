@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "../i18n";
 // Aviso de versão nova do próprio app.
 // - Confere no máximo uma vez por dia, alguns segundos depois de abrir.
 // - "Agora não" não pergunta de novo pela mesma versão; uma mais nova volta a avisar.
@@ -97,7 +98,7 @@ async function installNow() {
     await relaunch();
   } catch (e) {
     installing.value = false;
-    error.value = "Não deu para atualizar por aqui: " + String(e);
+    error.value = t("update.install_error", { details: e });
   }
 }
 </script>
@@ -105,31 +106,31 @@ async function installNow() {
 <template>
   <div v-if="update" class="update-overlay">
     <div class="update-card">
-      <h2>✨ Versão nova disponível</h2>
+      <h2>{{ $t('update.title') }}</h2>
       <p class="update-versions">
-        Você tem a <strong>{{ update.current }}</strong>. A <strong>{{ update.latest }}</strong> já saiu.
+        {{ $t('update.you_have') }} <strong>{{ update.current }}</strong>. {{ $t('update.out_now_before') }} <strong>{{ update.latest }}</strong> {{ $t('update.out_now_after') }}
       </p>
 
       <div v-if="update.notes" class="update-notes">{{ update.notes }}</div>
 
       <div v-if="installing" class="update-progress">
         <div class="update-bar"><div class="update-bar-fill" :style="{ width: percent + '%' }"></div></div>
-        <span>{{ percent < 100 ? `Baixando… ${percent}%` : "Instalando… o app vai reabrir sozinho." }}</span>
+        <span>{{ percent < 100 ? $t('update.downloading', { percent }) : $t('update.installing') }}</span>
       </div>
 
       <p v-if="error" class="update-error">{{ error }}</p>
 
       <div v-if="!installing" class="update-actions">
-        <button class="btn-secondary" @click="notNow">Agora não</button>
-        <button v-if="update.can_install" class="btn-primary" @click="installNow">⬇️ Atualizar agora</button>
-        <button v-else class="btn-primary" @click="openPage">🌐 Abrir a página da versão</button>
+        <button class="btn-secondary" @click="notNow">{{ $t('update.not_now') }}</button>
+        <button v-if="update.can_install" class="btn-primary" @click="installNow">{{ $t('update.install_now') }}</button>
+        <button v-else class="btn-primary" @click="openPage">{{ $t('update.open_page') }}</button>
       </div>
-      <button v-if="!installing" class="update-off" @click="turnOff">Não avisar mais sobre versões novas</button>
+      <button v-if="!installing" class="update-off" @click="turnOff">{{ $t('update.turn_off') }}</button>
     </div>
   </div>
 
-  <button v-else-if="disabled" class="update-off-badge" @click="turnOn" title="Volta a avisar quando sair uma versão nova">
-    🔕 Avisos de versão nova desligados · ligar
+  <button v-else-if="disabled" class="update-off-badge" @click="turnOn" :title="$t('update.turn_on_title')">
+    {{ $t('update.off_badge') }}
   </button>
 </template>
 
