@@ -50,3 +50,6 @@ Desktop.ini
 # Rust
 **/*.rs.bk
 *.pdb
+
+# Grafo gerado pelo graphify (local, refeito com `graphify update .`)
+graphify-out/
