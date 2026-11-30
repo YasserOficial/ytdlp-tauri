@@ -46,6 +46,14 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # Numa máquina limpa o WebView2Loader.dll ainda não existe, e o Tauri
+      # confere os recursos antes de compilar o resto. A biblioteca do
+      # WebView2 é quem copia o arquivo para target/release.
+      - name: Gerar o WebView2Loader.dll
+        working-directory: src-tauri
+        run: |
+          cargo build --release -p webview2-com-sys
+          if (-not (Test-Path target/release/WebView2Loader.dll)) { throw "WebView2Loader.dll não foi gerado" }
       - run: npm run tauri build
 
       - name: Separar os arquivos
