@@ -1,0 +1,170 @@
+# Compila as três plataformas no GitHub.
+#
+# - Rodando à mão (aba Actions → Build → Run workflow): gera os 7 arquivos
+#   como artefatos do próprio run, para baixar e testar.
+# - Ao enviar uma tag v* (por exemplo v0.2.0): faz o mesmo e cria um
+#   RASCUNHO de release com os 7 arquivos. As notas são escritas à mão e a
+#   release é publicada pela página do GitHub.
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Mesma toolchain do build local (GNU). É ela que gera o
+      # WebView2Loader.dll que o instalador inclui.
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc
+          update: false
+      - name: MinGW no PATH
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\mingw64\bin"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-x86_64-pc-windows-gnu
+      - name: Usar a toolchain GNU
+        run: rustup default stable-x86_64-pc-windows-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run tauri build
+
+      - name: Separar os arquivos
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "src-tauri/target/release/bundle/nsis/*-setup.exe" out/
+          Copy-Item "src-tauri/target/release/bundle/msi/*.msi" out/
+          Compress-Archive -Path src-tauri/target/release/ytdlp-tauri-agent.exe -DestinationPath out/ytdlp-tauri-agent-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget xz-utils pkg-config libssl-dev \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run tauri build -- --bundles deb
+
+      - name: Separar os arquivos
+        run: |
+          mkdir -p out
+          cp src-tauri/target/release/bundle/deb/*.deb out/
+          tar czf out/ytdlp-tauri-agent-linux-x64.tar.gz -C src-tauri/target/release ytdlp-tauri-agent
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: out/*
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      # O APK é assinado com a chave de teste do computador do projeto, guardada
+      # no segredo ANDROID_DEBUG_KEYSTORE (o arquivo debug.keystore em base64).
+      # Sem o segredo, o GitHub usa uma chave de teste nova a cada build, e quem
+      # já tem o app precisa desinstalar antes de atualizar.
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
+              echo "ANDROID_KEYSTORE_PASSWORD=android"
+              echo "ANDROID_KEY_ALIAS=androiddebugkey"
+              echo "ANDROID_KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::Segredo ANDROID_DEBUG_KEYSTORE ausente: o APK sai com uma chave de teste nova."
+          fi
+
+      - name: Compilar
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Separar os arquivos
+        run: |
+          V=$(node -p "require('./package.json').version")
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-universal-release.apk "out/YT-DLP-GUI_${V}_android-universal.apk"
+          cp android/app/build/outputs/apk/release/app-arm64-v8a-release.apk "out/YT-DLP-GUI_${V}_android-arm64.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+      - name: Conferir a versão da tag
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${V}" ]; then
+            echo "::error::A tag ${GITHUB_REF_NAME} não bate com a versão ${V} do package.json."
+            exit 1
+          fi
+          ls -la dist-release
+          test "$(ls dist-release | wc -l)" -eq 7
+      - name: Criar o rascunho da release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          gh release create "${GITHUB_REF_NAME}" dist-release/* \
+            --draft \
+            --title "YT-DLP GUI ${V}" \
+            --notes "Rascunho criado pelo build automático. Escreva as notas e publique."

@@ -44,7 +44,7 @@ ytdlp-tauri/
 3. **Versão alinhada.** ✅ O Gradle lê a versão do `package.json` da raiz; o `versionCode` sai dela (0.1.8 → 108). Subir a versão do desktop já sobe a do Android.
 4. **README único.** ✅ Seção "No Android" (instalar o APK fora da loja, reinstalar se a assinatura mudar, login pelo navegador interno), Android em "Como baixar" e o build do APK em "Desenvolvimento". O README antigo de `android/` saiu.
 5. **Releases com APK.** ✅ Desde a 0.1.9: `YT-DLP-GUI_<versão>_android-universal.apk` e `YT-DLP-GUI_<versão>_android-arm64.apk`.
-6. **Builds automáticos (GitHub Actions).** O APK é o mais simples. Cada máquina do GitHub tem uma chave de teste diferente, então para o APK não mudar de assinatura a cada versão vale guardar a chave de teste deste computador nos segredos do GitHub. Depois o `.deb` e o Windows. Isso também prepara a atualização automática, que precisa de arquivos assinados em toda release.
+6. **Builds automáticos (GitHub Actions).** Workflow em `.github/workflows/build.yml`: Windows (toolchain GNU, igual ao build local), Linux (Ubuntu 24.04) e Android. Rodando à mão, gera os 7 arquivos como artefatos; com uma tag `v*`, cria um rascunho de release com eles, e as notas continuam escritas à mão. O APK assina com a chave de teste deste computador, guardada no segredo `ANDROID_DEBUG_KEYSTORE`. Falta rodar a primeira vez no GitHub. Isso também prepara a atualização automática, que precisa de arquivos assinados em toda release.
 
 **Fica fora:** reescrever o Android com Tauri para ter código único. O yt-dlp no Android precisa de um Python embutido, que é o que a youtubedl-android resolve; seria praticamente refazer o app.
 
