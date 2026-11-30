@@ -494,6 +494,64 @@ async fn get_ytdlp_latest_version() -> Result<String, String> {
         .ok_or_else(|| "Versão não encontrada".to_string())
 }
 
+/// Versão nova do próprio app, consultada na última release do GitHub.
+#[derive(Serialize)]
+struct AppUpdate {
+    current: String,
+    latest: String,
+    notes: String,
+    url: String,
+    /// true no Windows: o instalador é baixado, conferido pela assinatura e
+    /// instalado pelo plugin. No Linux (.deb) o app só avisa e abre a página.
+    can_install: bool,
+}
+
+/// Compara "0.1.10" com "0.1.9" número a número (com ou sem "v" na frente).
+fn is_newer_version(latest: &str, current: &str) -> bool {
+    let parse = |v: &str| -> Vec<u64> {
+        v.trim_start_matches('v')
+            .split(['.', '-'])
+            .take(3)
+            .map(|p| p.parse().unwrap_or(0))
+            .collect()
+    };
+    parse(latest) > parse(current)
+}
+
+/// Devolve a versão nova, ou None se o app já está na última.
+/// Sem internet ou com o GitHub fora, devolve erro e a interface não mostra nada.
+#[tauri::command]
+async fn check_app_update(app: tauri::AppHandle) -> Result<Option<AppUpdate>, String> {
+    let current = app.package_info().version.to_string();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let json: serde_json::Value = client
+        .get("https://api.github.com/repos/YasserOficial/ytdlp-tauri/releases/latest")
+        .header("User-Agent", "ytdlp-tauri")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .error_for_status()
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let latest = json["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
+    if latest.is_empty() || !is_newer_version(&latest, &current) {
+        return Ok(None);
+    }
+    Ok(Some(AppUpdate {
+        current,
+        latest,
+        notes: json["body"].as_str().unwrap_or("").trim().to_string(),
+        url: json["html_url"].as_str().unwrap_or("").to_string(),
+        can_install: cfg!(target_os = "windows"),
+    }))
+}
+
 #[tauri::command]
 async fn update_ytdlp() -> Result<String, String> {
     // Simplesmente re-baixa a versão mais recente
@@ -2535,7 +2593,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
+            check_app_update,
             check_tools,
             download_ytdlp,
             download_ffmpeg,
@@ -2559,6 +2620,15 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn newer_version_compares_numbers_not_text() {
+        assert!(is_newer_version("0.1.10", "0.1.9"));
+        assert!(is_newer_version("v0.2.0", "0.1.9"));
+        assert!(!is_newer_version("0.1.9", "0.1.9"));
+        assert!(!is_newer_version("0.1.8", "0.1.9"));
+        assert!(!is_newer_version("", "0.1.9"));
+    }
 
     #[test]
     fn query_param_reads_video_id() {

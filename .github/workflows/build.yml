@@ -64,20 +64,43 @@ jobs:
           if (-not $dll) { throw "WebView2Loader.dll não encontrado no webview2-com-sys $ver" }
           New-Item -ItemType Directory -Force target/release | Out-Null
           Copy-Item $dll.FullName target/release/
-      - run: npm run tauri build
+      # Com a chave do updater (segredo TAURI_SIGNING_PRIVATE_KEY), o build
+      # também assina o instalador (.sig) para a atualização automática.
+      # Sem ela, sai o build normal, que o app não consegue instalar sozinho.
+      - name: Compilar
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            $conf = Join-Path $env:RUNNER_TEMP "updater.conf.json"
+            Set-Content -Path $conf -Value '{"bundle":{"createUpdaterArtifacts":true}}' -Encoding utf8NoBOM
+            npm run tauri build -- --config $conf
+          } else {
+            Write-Output "::warning::Segredo TAURI_SIGNING_PRIVATE_KEY ausente: o instalador sai sem assinatura de atualização."
+            npm run tauri build
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Separar os arquivos
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force out | Out-Null
+          New-Item -ItemType Directory -Force out, sig | Out-Null
           Copy-Item "src-tauri/target/release/bundle/nsis/*-setup.exe" out/
           Copy-Item "src-tauri/target/release/bundle/msi/*.msi" out/
           Compress-Archive -Path src-tauri/target/release/ytdlp-tauri-agent.exe -DestinationPath out/ytdlp-tauri-agent-windows-x64.zip
+          Copy-Item "src-tauri/target/release/bundle/nsis/*-setup.exe.sig" sig/ -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: out/*
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: updater-signature
+          path: sig/*
+          if-no-files-found: warn
 
   linux:
     runs-on: ubuntu-24.04
@@ -166,8 +189,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          pattern: "{windows,linux,android}"
           path: dist-release
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: updater-signature
+          path: sig
+        continue-on-error: true
       - name: Conferir a versão da tag
         run: |
           V=$(node -p "require('./package.json').version")
@@ -177,6 +206,35 @@ jobs:
           fi
           ls -la dist-release
           test "$(ls dist-release | wc -l)" -eq 7
+
+      # latest.json: o que o app no Windows consulta para se atualizar. Aponta
+      # para o instalador desta release (o GitHub troca o espaço do nome por ponto).
+      - name: Criar o latest.json
+        run: |
+          V=$(node -p "require('./package.json').version")
+          SIG=$(ls sig/*-setup.exe.sig 2>/dev/null | head -1)
+          if [ -z "$SIG" ]; then
+            echo "::warning::Sem assinatura do updater: a release sai sem latest.json e o app só avisa."
+            exit 0
+          fi
+          SIG_FILE="$SIG" V="$V" REPO="$GITHUB_REPOSITORY" TAG="$GITHUB_REF_NAME" node -e '
+            const fs = require("fs");
+            const v = process.env.V;
+            const name = `YT-DLP.GUI_${v}_x64-setup.exe`;
+            const data = {
+              version: v,
+              notes: "",
+              pub_date: new Date().toISOString(),
+              platforms: {
+                "windows-x86_64": {
+                  signature: fs.readFileSync(process.env.SIG_FILE, "utf8").trim(),
+                  url: `https://github.com/${process.env.REPO}/releases/download/${process.env.TAG}/${name}`,
+                },
+              },
+            };
+            fs.writeFileSync("dist-release/latest.json", JSON.stringify(data, null, 2));
+          '
+          cat dist-release/latest.json
       - name: Criar o rascunho da release
         env:
           GH_TOKEN: ${{ github.token }}

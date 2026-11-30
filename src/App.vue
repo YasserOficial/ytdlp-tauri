@@ -10,6 +10,7 @@ import Step2_5Selection from "./components/Step2_5Selection.vue";
 import Step3Format from "./components/Step3Format.vue";
 import Step4Destination from "./components/Step4Destination.vue";
 import StepProgress from "./components/StepProgress.vue";
+import UpdateNotice from "./components/UpdateNotice.vue";
 
 // Setup inicial
 const setupComplete = ref(false);
@@ -438,6 +439,9 @@ function getIconStyle(index) {
       </button>
     </div>
   </main>
+
+  <!-- Aviso de versão nova do app (depois da checagem das ferramentas) -->
+  <UpdateNotice v-if="setupComplete" />
 </template>
 
 <style>

@@ -1,11 +1,11 @@
 # Roadmap
 
-Os planos maiores do YT-DLP GUI. Cada item tem o porquê, como fica e as fases. A unificação está pronta; o resto ainda não começou. O motivo das escolhas já feitas está em [DECISOES.md](DECISOES.md).
+Os planos maiores do YT-DLP GUI. Cada item tem o porquê, como fica e as fases. A unificação está pronta e a atualização automática está em andamento; os idiomas ainda não começaram. O motivo das escolhas já feitas está em [DECISOES.md](DECISOES.md).
 
 | Item | Situação | Detalhes |
 |---|---|---|
 | Unificação dos projetos no GitHub (desktop + Android) | ✅ Pronto | nesta página |
-| Atualização automática do app pelo GitHub | Planejado | nesta página |
+| Atualização automática do app pelo GitHub | Em andamento (desktop pronto no código; falta a chave e a primeira release com ele) | nesta página |
 | Suporte a vários idiomas (português e inglês primeiro) | Planejado | [ROADMAP-idiomas.md](ROADMAP-idiomas.md) |
 
 **Ordem sugerida:** primeiro a unificação, porque ela traz os builds automáticos no GitHub, e a atualização automática depende deles. Depois a atualização automática. Os idiomas por último, já cobrindo as três plataformas de uma vez.
@@ -59,9 +59,7 @@ ytdlp-tauri/
 ### Como fica, por plataforma
 
 - **Windows (instalador `.exe` e `.msi`):** plugin oficial de atualização do Tauri (`tauri-plugin-updater`). A cada release vai junto um `latest.json` com a versão, as notas e o link de cada arquivo, e cada instalador ganha uma assinatura (`.sig`). O app baixa, confere a assinatura com a chave pública embutida, instala e reinicia.
-- **Linux (`.deb`):** o plugin do Tauri não atualiza `.deb`. Opções, a decidir:
-  - o app só avisa e abre a página da release (mais simples);
-  - publicar também um **AppImage**, que o plugin atualiza sozinho.
+- **Linux (`.deb`):** decidido: o app só avisa e abre a página da release. O plugin do Tauri 2.9 não atualiza `.deb`, e um AppImage seria mais um arquivo para manter.
 - **Android:** o app consulta a última release pela API do GitHub e oferece baixar o APK novo. A instalação passa pela tela do próprio Android (precisa da permissão de instalar apps de outras fontes). Se a assinatura mudar entre versões, o Android recusa instalar por cima e o app precisa orientar a desinstalar antes.
 - **Agente:** o instalado é atualizado junto com o app. O avulso ganha um aviso no `tools` quando há versão nova e, talvez, um comando `self-update`.
 
@@ -76,15 +74,15 @@ ytdlp-tauri/
 ### Atenção antes de começar
 
 1. **Chave de assinatura das atualizações (desktop).** O Tauri usa um par de chaves próprio: a pública fica no app, a privada assina cada release. A privada nunca vai para o repositório. **Perdida a chave privada, os apps instalados não aceitam mais nenhuma atualização** e todo mundo precisa reinstalar na mão.
-2. **Instalação por máquina pede administrador.** Hoje o instalador NSIS é `perMachine`, então cada atualização vai abrir a confirmação de administrador do Windows. Passar para instalação por usuário (`currentUser`) evita isso, porque as ferramentas já ficam na pasta do usuário. Mudar o modo exige cuidado com quem já tem a versão por máquina instalada.
+2. **Instalação por máquina pede administrador.** Decidido: continua `perMachine`. Cada atualização abre a confirmação de administrador do Windows uma vez. Trocar para `currentUser` mudaria a pasta do app e do agente (o README e as configurações MCP apontam para `C:\Program Files`) e deixaria duas instalações em quem já tem o app.
 3. **Toda release precisa sair assinada e com o `latest.json`.** À mão é fácil esquecer; com os builds automáticos da unificação isso sai sozinho.
 
 ### Fases
 
-1. **Chaves e configuração.** Gerar o par de chaves do updater, guardar a privada fora do repositório, configurar o plugin e o endereço do `latest.json` na última release do GitHub.
-2. **Release assinada.** Ajustar o build para gerar os `.sig` e o `latest.json`, e publicar uma versão que já contém o updater. A partir dela, as seguintes chegam sozinhas.
-3. **Aviso na interface.** Tela de "versão nova disponível" com notas, atualizar agora, agora não e a opção de desligar.
-4. **Linux.** Decidir entre só avisar e publicar também o AppImage.
+1. **Chaves e configuração.** Plugin configurado (`tauri-plugin-updater` 2.9, endereço do `latest.json` na última release). **Falta:** gerar o par de chaves, pôr a pública no `tauri.conf.json` e a privada no segredo `TAURI_SIGNING_PRIVATE_KEY`.
+2. **Release assinada.** O workflow já assina o instalador quando o segredo existe e põe o `latest.json` no rascunho da release. **Falta:** publicar a primeira versão com o updater. A partir dela, as seguintes chegam sozinhas.
+3. **Aviso na interface.** ✅ `UpdateNotice.vue`: versão, notas da release, "Atualizar agora" (Windows) ou "Abrir a página da versão" (Linux), "Agora não" e "Não avisar mais", com um botão discreto para ligar de novo.
+4. **Linux.** ✅ Só avisa e abre a página.
 5. **Android.** Checagem pela API do GitHub e instalação do APK novo.
 6. **Agente avulso.** Aviso de versão nova e, se fizer sentido, `self-update`.
 

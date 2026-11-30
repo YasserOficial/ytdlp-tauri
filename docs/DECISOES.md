@@ -41,6 +41,15 @@ O porquê das escolhas do YT-DLP GUI, para quem for mexer no projeto. O que mudo
 
 - **Builds no GitHub Actions, release em rascunho.** Uma tag `v*` compila as três plataformas e cria um rascunho com os 7 arquivos; as notas continuam escritas à mão antes de publicar. O APK assina com a chave de teste deste computador, guardada no segredo `ANDROID_DEBUG_KEYSTORE`, para sair com a mesma assinatura do build local.
 
+## Atualização automática do app
+
+- **Quem decide se há versão nova é a API do GitHub, não o `latest.json`.** O comando `check_app_update` lê a última release e as notas dela, nas duas plataformas. No Windows, "Atualizar agora" usa o plugin do Tauri, que baixa o instalador, confere a assinatura e instala. Se a release não tiver `latest.json`, o botão abre a página.
+- **Linux só avisa.** O plugin do Tauri 2.9 não instala `.deb`, e publicar um AppImage só para isso seria mais um arquivo em toda release.
+- **Instalação continua por máquina.** A atualização pede administrador uma vez; trocar para por usuário mudaria a pasta do app e do agente para quem já usa.
+- **Chave do updater sem senha.** Mesmo motivo da chave do Android: perder a chave só obriga quem usa o app a baixar a próxima versão na mão.
+- **O build local não precisa da chave.** A assinatura do updater só é ligada no GitHub Actions (`createUpdaterArtifacts` por `--config`), para `npm run tauri build` continuar funcionando sem segredo nenhum.
+- **Plugins na mesma versão do Tauri.** `tauri-plugin-updater` 2.9 e `tauri-plugin-process` 2.3, e `@tauri-apps/api` fixo em 2.9. As versões mais novas dos plugins puxavam o Tauri inteiro para 2.12, e o `tauri build` recusa JS e Rust em versões diferentes.
+
 ## Ambiente de build
 
 - **Windows com toolchain GNU.** O `gcc` precisa ser de 64 bits; com um de 32 bits no PATH, o `zstd-sys` não compila.
