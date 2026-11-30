@@ -5,7 +5,7 @@ Os planos maiores do YT-DLP GUI. Cada item tem o porquê, como fica e as fases. 
 | Item | Situação | Detalhes |
 |---|---|---|
 | Unificação dos projetos no GitHub (desktop + Android) | ✅ Pronto | nesta página |
-| Atualização automática do app pelo GitHub | Em andamento (desktop pronto no código; falta a chave e a primeira release com ele) | nesta página |
+| Atualização automática do app pelo GitHub | Em andamento (aviso pronto; instalar com um clique no Windows espera a chave) | nesta página |
 | Suporte a vários idiomas (português e inglês primeiro) | Planejado | [ROADMAP-idiomas.md](ROADMAP-idiomas.md) |
 
 **Ordem sugerida:** primeiro a unificação, porque ela traz os builds automáticos no GitHub, e a atualização automática depende deles. Depois a atualização automática. Os idiomas por último, já cobrindo as três plataformas de uma vez.
@@ -79,7 +79,7 @@ ytdlp-tauri/
 
 ### Fases
 
-1. **Chaves e configuração.** Plugin configurado (`tauri-plugin-updater` 2.9, endereço do `latest.json` na última release). **Falta:** gerar o par de chaves, pôr a pública no `tauri.conf.json` e a privada no segredo `TAURI_SIGNING_PRIVATE_KEY`.
+1. **Chaves e configuração.** Plugin configurado (`tauri-plugin-updater` 2.9, endereço do `latest.json` na última release). **Falta:** gerar o par de chaves (`npx tauri signer generate --ci -w ~/.tauri/ytdlp-tauri-updater.key`), pôr a pública em `plugins.updater.pubkey` no `tauri.conf.json` e a privada no segredo `TAURI_SIGNING_PRIVATE_KEY`. Enquanto a chave pública estiver vazia, o Windows também só avisa e abre a página, como o Linux.
 2. **Release assinada.** O workflow já assina o instalador quando o segredo existe e põe o `latest.json` no rascunho da release. **Falta:** publicar a primeira versão com o updater. A partir dela, as seguintes chegam sozinhas.
 3. **Aviso na interface.** ✅ `UpdateNotice.vue`: versão, notas da release, "Atualizar agora" (Windows) ou "Abrir a página da versão" (Linux), "Agora não" e "Não avisar mais", com um botão discreto para ligar de novo.
 4. **Linux.** ✅ Só avisa e abre a página.

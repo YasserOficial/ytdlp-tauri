@@ -548,8 +548,20 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<Option<AppUpdate>, St
         latest,
         notes: json["body"].as_str().unwrap_or("").trim().to_string(),
         url: json["html_url"].as_str().unwrap_or("").to_string(),
-        can_install: cfg!(target_os = "windows"),
+        can_install: cfg!(target_os = "windows") && updater_has_pubkey(&app),
     }))
+}
+
+/// Sem a chave pública do updater no tauri.conf.json, o plugin não consegue
+/// conferir o instalador; aí o Windows também só avisa e abre a página.
+fn updater_has_pubkey(app: &tauri::AppHandle) -> bool {
+    app.config()
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|u| u.get("pubkey"))
+        .and_then(|k| k.as_str())
+        .is_some_and(|k| !k.trim().is_empty())
 }
 
 #[tauri::command]

@@ -55,7 +55,7 @@ A versão atual é a **0.1.9**, em [Releases](https://github.com/YasserOficial/y
 6. Escolha vídeo ou áudio e a qualidade.
 7. Escolha a pasta e comece o download.
 
-Quando sai uma versão nova do app, ele avisa ao abrir (no máximo uma vez por dia) e mostra o que mudou. No Windows, "Atualizar agora" baixa, confere e instala a versão nova, com uma confirmação de administrador, e reabre o app. No Linux, o aviso abre a página da versão para baixar o `.deb`. "Agora não" pula aquela versão, e dá para desligar os avisos.
+Quando sai uma versão nova do app, ele avisa ao abrir (no máximo uma vez por dia) e mostra o que mudou. O aviso abre a página da versão para baixar o instalador ou o `.deb`. "Agora não" pula aquela versão, e dá para desligar os avisos.
 
 As ferramentas ficam em `%LOCALAPPDATA%\ytdlp-tauri\tools` no Windows e em `~/.local/share/ytdlp-tauri/tools` no Linux (`$XDG_DATA_HOME`, se estiver definido).
 

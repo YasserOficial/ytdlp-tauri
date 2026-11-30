@@ -44,6 +44,7 @@ O porquê das escolhas do YT-DLP GUI, para quem for mexer no projeto. O que mudo
 ## Atualização automática do app
 
 - **Quem decide se há versão nova é a API do GitHub, não o `latest.json`.** O comando `check_app_update` lê a última release e as notas dela, nas duas plataformas. No Windows, "Atualizar agora" usa o plugin do Tauri, que baixa o instalador, confere a assinatura e instala. Se a release não tiver `latest.json`, o botão abre a página.
+- **Sem chave pública, o Windows também só avisa.** Com `plugins.updater.pubkey` vazio, o plugin não confere o instalador; o comando devolve `can_install: false` e o botão abre a página. Basta pôr a chave para o "Atualizar agora" aparecer.
 - **Linux só avisa.** O plugin do Tauri 2.9 não instala `.deb`, e publicar um AppImage só para isso seria mais um arquivo em toda release.
 - **Instalação continua por máquina.** A atualização pede administrador uma vez; trocar para por usuário mudaria a pasta do app e do agente para quem já usa.
 - **Chave do updater sem senha.** Mesmo motivo da chave do Android: perder a chave só obriga quem usa o app a baixar a próxima versão na mão.
