@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -45,10 +47,10 @@ fun ContentTypeScreen(viewModel: MainViewModel) {
         
         Text(
             text = when (contentType) {
-                ContentType.VIDEO -> "Vídeo Encontrado"
-                ContentType.PLAYLIST -> "Playlist Encontrada"
-                ContentType.CHANNEL -> "Canal Encontrado"
-                else -> "Conteúdo Detectado"
+                ContentType.VIDEO -> t("android.content.video_found")
+                ContentType.PLAYLIST -> t("android.content.playlist_found")
+                ContentType.CHANNEL -> t("android.content.channel_found")
+                else -> t("android.content.detected")
             },
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -111,7 +113,7 @@ fun ContentTypeScreen(viewModel: MainViewModel) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "${playlist.entryCount} vídeos",
+                                text = t("android.content.videos", "count" to playlist.entryCount),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -131,7 +133,7 @@ fun ContentTypeScreen(viewModel: MainViewModel) {
                 
                 else -> {
                     Text(
-                        text = "Tipo de conteúdo não identificado",
+                        text = t("android.content.unknown"),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -155,14 +157,14 @@ fun ContentTypeScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Voltar")
+                Text(t("android.common.back"))
             }
             
             GlassButton(
                 onClick = { viewModel.nextStep() },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Continuar")
+                Text(t("android.common.continue"))
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Default.ArrowForward,

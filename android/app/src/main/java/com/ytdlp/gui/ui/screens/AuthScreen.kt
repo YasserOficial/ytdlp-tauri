@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.webkit.CookieManager
@@ -148,7 +150,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Text(
-                    text = "Login no ${siteConfig.name}",
+                    text = t("android.auth.login_on", "site" to siteConfig.name),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -184,7 +186,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Para acessar este conteúdo, você precisa fazer login no ${siteConfig.name}.",
+                        text = t("android.auth.need_login", "site" to siteConfig.name),
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -192,7 +194,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Text(
-                        text = "🔒 Seus dados ficam apenas no seu dispositivo.",
+                        text = t("android.auth.data_local"),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         textAlign = TextAlign.Center
@@ -205,7 +207,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                     onClick = { showWebView = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("${siteConfig.icon} Fazer login no ${siteConfig.name}")
+                    Text(t("android.auth.do_login", "icon" to siteConfig.icon, "site" to siteConfig.name))
                 }
                 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -217,7 +219,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Cancelar e voltar")
+                    Text(t("android.auth.cancel_back"))
                 }
             }
         } else {
@@ -234,7 +236,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                     IconButton(onClick = { showWebView = false }) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Voltar"
+                            contentDescription = t("android.common.back")
                         )
                     }
                     
@@ -252,7 +254,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
-                                contentDescription = "Concluir",
+                                contentDescription = t("android.auth.finish"),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -326,7 +328,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "✅ Login no ${siteConfig.name} detectado!",
+                                text = t("android.auth.detected", "site" to siteConfig.name),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
@@ -347,7 +349,7 @@ fun AuthScreen(viewModel: MainViewModel) {
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Continuar", fontSize = 16.sp)
+                                Text(t("android.common.continue"), fontSize = 16.sp)
                             }
                         }
                     }

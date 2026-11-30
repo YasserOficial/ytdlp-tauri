@@ -1,5 +1,7 @@
 package com.ytdlp.gui.data
 
+import com.ytdlp.gui.util.t
+
 data class VideoInfo(
     val id: String = "",
     val title: String = "",
@@ -44,12 +46,15 @@ enum class DownloadFormat {
     AUDIO_ONLY
 }
 
-enum class AudioQuality(val bitrate: String, val label: String, val description: String) {
-    BEST("0", "Melhor qualidade", "Maior bitrate disponível"),
-    HIGH("320", "320 kbps", "Alta qualidade"),
-    GOOD("256", "256 kbps", "Boa qualidade"),
-    MEDIUM("192", "192 kbps", "Qualidade média"),
-    STANDARD("128", "128 kbps", "Qualidade padrão")
+enum class AudioQuality(val bitrate: String, private val labelKey: String?, private val descriptionKey: String) {
+    BEST("0", "android.quality.best", "android.quality.best_audio_desc"),
+    HIGH("320", null, "android.quality.audio_high"),
+    GOOD("256", null, "android.quality.audio_good"),
+    MEDIUM("192", null, "android.quality.audio_medium"),
+    STANDARD("128", null, "android.quality.audio_standard");
+
+    val label: String get() = labelKey?.let { t(it) } ?: "$bitrate kbps"
+    val description: String get() = t(descriptionKey)
 }
 
 data class DownloadProgress(
@@ -86,14 +91,16 @@ enum class WizardStep {
 /**
  * Plataformas suportadas com configurações específicas de formato
  */
-enum class Platform(val displayName: String) {
+enum class Platform(private val name0: String) {
     YOUTUBE("YouTube"),
     INSTAGRAM("Instagram"),
     TWITTER("Twitter/X"),
     TIKTOK("TikTok"),
     VIMEO("Vimeo"),
     FACEBOOK("Facebook"),
-    GENERIC("Outro site");
+    GENERIC("");
+
+    val displayName: String get() = name0.ifEmpty { t("android.platform.other") }
     
     companion object {
         fun fromUrl(url: String): Platform {

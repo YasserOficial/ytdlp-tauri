@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -33,12 +35,12 @@ fun MainScreen(
     }
     
     val stepLabels = listOf(
-        "Início",
-        "URL",
-        "Conteúdo",
-        "Formato",
-        "Local",
-        "Download"
+        t("android.steps.start"),
+        t("android.steps.url"),
+        t("android.steps.content"),
+        t("android.steps.format"),
+        t("android.steps.location"),
+        t("android.steps.download")
     )
     
     val stepIndex = when (currentStep) {

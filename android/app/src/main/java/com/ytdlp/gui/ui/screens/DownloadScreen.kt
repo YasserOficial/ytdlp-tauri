@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,10 +59,10 @@ fun DownloadScreen(viewModel: MainViewModel) {
             Column {
                 Text(
                     text = when {
-                        !allFinished -> "⬇️ Baixando..."
-                        hasErrors && completedCount > 0 -> "⚠️ Concluído com erros"
-                        hasErrors -> "❌ Falhou"
-                        else -> "✅ Concluído!"
+                        !allFinished -> t("android.download.downloading")
+                        hasErrors && completedCount > 0 -> t("android.download.done_errors")
+                        hasErrors -> t("android.download.failed")
+                        else -> t("android.download.done")
                     },
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
@@ -69,9 +71,9 @@ fun DownloadScreen(viewModel: MainViewModel) {
                 
                 Text(
                     text = if (hasErrors) 
-                        "$completedCount baixados, $failedCount com erro" 
+                        t("android.download.summary_errors", "done" to completedCount, "failed" to failedCount) 
                     else 
-                        "$completedCount de $totalCount concluídos",
+                        t("android.download.summary", "done" to completedCount, "total" to totalCount),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                 )
@@ -103,7 +105,7 @@ fun DownloadScreen(viewModel: MainViewModel) {
         
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Progresso geral: ${(overallProgress * 100).toInt()}%",
+                text = t("android.download.overall", "percent" to (overallProgress * 100).toInt()),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -156,7 +158,7 @@ fun DownloadScreen(viewModel: MainViewModel) {
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Tentar novamente ($failedCount)")
+                        Text(t("android.download.retry", "count" to failedCount))
                     }
                 }
                 
@@ -215,7 +217,7 @@ fun DownloadScreen(viewModel: MainViewModel) {
                                     if (!opened) {
                                         Toast.makeText(
                                             context,
-                                            "📁 Arquivos salvos em:\n${dir.absolutePath}",
+                                            t("android.download.saved_in", "path" to dir.absolutePath),
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }
@@ -229,7 +231,7 @@ fun DownloadScreen(viewModel: MainViewModel) {
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Ver arquivos")
+                            Text(t("android.download.view_files"))
                         }
                     }
                     
@@ -243,7 +245,7 @@ fun DownloadScreen(viewModel: MainViewModel) {
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Novo download")
+                        Text(t("android.download.new"))
                     }
                 }
             }
@@ -313,12 +315,12 @@ private fun DownloadItem(progress: DownloadProgress) {
                 // Porcentagem ou status
                 Text(
                     text = when (progress.status) {
-                        DownloadStatus.PENDING -> "Aguardando"
+                        DownloadStatus.PENDING -> t("android.download.pending")
                         DownloadStatus.DOWNLOADING -> "${(progress.progress * 100).toInt()}%"
                         DownloadStatus.CONVERTING -> "Convertendo..."
-                        DownloadStatus.COMPLETED -> "Concluído"
-                        DownloadStatus.FAILED -> "Erro"
-                        DownloadStatus.CANCELLED -> "Cancelado"
+                        DownloadStatus.COMPLETED -> t("android.download.completed")
+                        DownloadStatus.FAILED -> t("android.download.error")
+                        DownloadStatus.CANCELLED -> t("android.download.cancelled")
                     },
                     fontSize = 12.sp,
                     color = when (progress.status) {
@@ -347,7 +349,7 @@ private fun DownloadItem(progress: DownloadProgress) {
                 if (progress.eta.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Tempo restante: ${progress.eta}",
+                        text = t("android.download.eta", "eta" to progress.eta),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                     )

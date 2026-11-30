@@ -1,5 +1,7 @@
 package com.ytdlp.gui.viewmodel
 
+import com.ytdlp.gui.util.t
+
 import android.content.ContentValues
 import android.content.Context
 import android.os.Build
@@ -169,7 +171,7 @@ class MainViewModel : ViewModel() {
     
     fun fetchInfo(context: Context) {
         if (_url.value.isBlank()) {
-            _error.value = "Por favor, insira uma URL válida"
+            _error.value = t("android.vm.invalid_url")
             return
         }
         
@@ -208,7 +210,7 @@ class MainViewModel : ViewModel() {
                 parseInfo(info)
                 
             } catch (e: Exception) {
-                val errorMsg = e.message ?: "Erro desconhecido"
+                val errorMsg = e.message ?: t("android.common.unknown_error")
                 
                 // Verificar se é erro de JavaScript runtime ou impersonation (problema de sites modernos)
                 val jsRuntimeError = listOf(
@@ -240,18 +242,12 @@ class MainViewModel : ViewModel() {
                 
                 when {
                     jsRuntimeError -> {
-                        _error.value = "⚠️ Este site requer recursos avançados\n\n" +
-                            "O yt-dlp não conseguiu baixar este vídeo. " +
-                            "Isso pode acontecer com alguns vídeos protegidos.\n\n" +
-                            "💡 Dicas:\n" +
-                            "• Tente outro vídeo do mesmo site\n" +
-                            "• Faça login se for conteúdo privado\n" +
-                            "• Alguns vídeos podem estar protegidos"
+                        _error.value = t("android.vm.advanced_site")
                         _currentStep.value = WizardStep.URL_INPUT
                     }
                     authRequired -> {
                         _needsAuth.value = true
-                        _error.value = "🔐 Este conteúdo requer autenticação.\nFaça login para continuar."
+                        _error.value = t("android.vm.auth_required")
                         _currentStep.value = WizardStep.AUTH
                     }
                     else -> {
@@ -287,7 +283,7 @@ class MainViewModel : ViewModel() {
                         
                         VideoInfo(
                             id = videoId,
-                            title = title.ifEmpty { "Sem título" },
+                            title = title.ifEmpty { t("android.common.untitled") },
                             uploader = json.optString("uploader", json.optString("channel", "")),
                             thumbnail = thumbnail,
                             duration = formatDuration(json.optDouble("duration", 0.0)),
@@ -310,7 +306,7 @@ class MainViewModel : ViewModel() {
                 val json = JSONObject(jsonString)
                 _videoInfo.value = VideoInfo(
                     id = json.optString("id", ""),
-                    title = json.optString("title", "Sem título"),
+                    title = json.optString("title", t("android.common.untitled")),
                     uploader = json.optString("uploader", ""),
                     thumbnail = json.optString("thumbnail", ""),
                     duration = formatDuration(json.optDouble("duration", 0.0)),
@@ -323,7 +319,7 @@ class MainViewModel : ViewModel() {
             nextStep()
             
         } catch (e: Exception) {
-            _error.value = "Erro ao processar informações: ${e.message}"
+            _error.value = t("android.vm.process_error", "details" to e.message)
             _currentStep.value = WizardStep.URL_INPUT
         }
     }
@@ -515,7 +511,7 @@ class MainViewModel : ViewModel() {
                                 it.copy(
                                     status = DownloadStatus.COMPLETED, 
                                     progress = 1f,
-                                    error = "Salvo na pasta do app (sem permissão para pasta pública)"
+                                    error = t("android.vm.saved_private")
                                 )
                             }
                             return@withContext
@@ -528,20 +524,20 @@ class MainViewModel : ViewModel() {
                 }
                 
             } catch (e: Exception) {
-                val errorMsg = e.message ?: "Erro desconhecido"
+                val errorMsg = e.message ?: t("android.common.unknown_error")
                 
                 // Simplificar mensagem de erro para o usuário
                 val userFriendlyError = when {
-                    errorMsg.contains("impersonat", ignoreCase = true) -> 
-                        "Vídeo protegido - não foi possível baixar"
-                    errorMsg.contains("JavaScript", ignoreCase = true) -> 
-                        "Site requer recursos não suportados"
-                    errorMsg.contains("403", ignoreCase = true) -> 
-                        "Acesso negado - tente fazer login"
-                    errorMsg.contains("404", ignoreCase = true) -> 
-                        "Vídeo não encontrado"
-                    errorMsg.contains("private", ignoreCase = true) -> 
-                        "Vídeo privado - faça login"
+                    errorMsg.contains("impersonat", ignoreCase = true) ->
+                        t("android.vm.err_protected")
+                    errorMsg.contains("JavaScript", ignoreCase = true) ->
+                        t("android.vm.err_unsupported")
+                    errorMsg.contains("403", ignoreCase = true) ->
+                        t("android.vm.err_forbidden")
+                    errorMsg.contains("404", ignoreCase = true) ->
+                        t("android.vm.err_not_found")
+                    errorMsg.contains("private", ignoreCase = true) ->
+                        t("android.vm.err_private")
                     else -> errorMsg.take(100) // Limitar tamanho
                 }
                 
@@ -653,7 +649,7 @@ class MainViewModel : ViewModel() {
                 _isAuthenticated.value = true
                 _needsAuth.value = false
             } catch (e: Exception) {
-                _error.value = "Erro ao salvar cookies: ${e.message}"
+                _error.value = t("android.vm.cookies_error", "details" to e.message)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import android.content.Intent
 import android.os.Environment
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,31 +42,31 @@ fun LocationScreen(viewModel: MainViewModel) {
     val downloadOptions = remember {
         listOf(
             DownloadLocation(
-                name = "Downloads do App",
+                name = t("android.location.app_downloads"),
                 path = File(context.getExternalFilesDir(null), "downloads"),
                 icon = Icons.Default.Folder,
-                description = "Pasta privada do aplicativo",
+                description = t("android.location.app_downloads_desc"),
                 type = DestinationType.APP_FOLDER
             ),
             DownloadLocation(
-                name = "Downloads",
+                name = t("android.location.downloads"),
                 path = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                 icon = Icons.Default.Download,
-                description = "Pasta de downloads do sistema",
+                description = t("android.location.downloads_desc"),
                 type = DestinationType.PUBLIC_DOWNLOADS
             ),
             DownloadLocation(
-                name = "Músicas",
+                name = t("android.location.music"),
                 path = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
                 icon = Icons.Default.MusicNote,
-                description = "Pasta de músicas do sistema",
+                description = t("android.location.music_desc"),
                 type = DestinationType.PUBLIC_MUSIC
             ),
             DownloadLocation(
-                name = "Vídeos",
+                name = t("android.location.videos"),
                 path = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
                 icon = Icons.Default.VideoLibrary,
-                description = "Pasta de vídeos do sistema",
+                description = t("android.location.videos_desc"),
                 type = DestinationType.PUBLIC_MOVIES
             )
         )
@@ -85,7 +87,7 @@ fun LocationScreen(viewModel: MainViewModel) {
     ) {
         // Header
         Text(
-            text = "📁 Onde salvar?",
+            text = t("android.location.title"),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -94,7 +96,7 @@ fun LocationScreen(viewModel: MainViewModel) {
         Spacer(modifier = Modifier.height(8.dp))
         
         Text(
-            text = "Escolha onde os arquivos serão salvos",
+            text = t("android.location.subtitle"),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
         )
@@ -129,14 +131,14 @@ fun LocationScreen(viewModel: MainViewModel) {
         ) {
             Column {
                 Text(
-                    text = "📍 Caminho atual:",
+                    text = t("android.location.current"),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = currentDir?.absolutePath ?: "Não definido",
+                    text = currentDir?.absolutePath ?: t("android.location.not_set"),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 2,
@@ -162,7 +164,7 @@ fun LocationScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Voltar")
+                Text(t("android.common.back"))
             }
             
             GlassButton(
@@ -175,7 +177,7 @@ fun LocationScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Baixar")
+                Text(t("android.location.download"))
             }
         }
     }
@@ -265,7 +267,7 @@ private fun LocationOption(
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Selecionado",
+                    contentDescription = t("android.common.selected"),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )

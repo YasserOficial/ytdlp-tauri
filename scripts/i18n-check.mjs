@@ -48,6 +48,7 @@ const walk = (d, exts) => {
 };
 walk(path.join(root, "src"), [".vue", ".js"]);
 walk(path.join(root, "src-tauri", "src"), [".rs"]);
+walk(path.join(root, "android", "app", "src", "main", "java"), [".kt"]);
 console.log("código:");
 const before = problems;
 for (const key of [...used].sort()) if (!key.startsWith("test.") && !(key in base)) report(`usada no código e ausente em ${BASE}.json: ${key}`);

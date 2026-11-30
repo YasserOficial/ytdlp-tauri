@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import android.app.Application
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -61,7 +63,7 @@ fun SetupScreen(viewModel: MainViewModel) {
         )
         
         Text(
-            text = "para Android",
+            text = t("android.setup.for_android"),
             fontSize = 18.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
         )
@@ -75,7 +77,7 @@ fun SetupScreen(viewModel: MainViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Bem-vindo!",
+                    text = t("android.setup.welcome"),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -84,7 +86,7 @@ fun SetupScreen(viewModel: MainViewModel) {
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 Text(
-                    text = "Baixe vídeos e músicas do YouTube, Twitter, Instagram e mais de 1000 sites.",
+                    text = t("android.setup.description"),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
@@ -104,18 +106,18 @@ fun SetupScreen(viewModel: MainViewModel) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Atualizando yt-dlp...",
+                                text = t("android.setup.updating"),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
                             Text(
-                                text = autoUpdateStatus ?: "✅ yt-dlp pronto",
+                                text = autoUpdateStatus ?: t("android.app.ytdlp_ready"),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                     } else if (initError != null) {
                         Text(
-                            text = "❌ Erro: $initError",
+                            text = t("android.setup.error", "details" to initError),
                             color = MaterialTheme.colorScheme.error
                         )
                     } else if (isInitializing) {
@@ -125,7 +127,7 @@ fun SetupScreen(viewModel: MainViewModel) {
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Inicializando yt-dlp...",
+                            text = t("android.setup.initializing"),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                     }
@@ -136,7 +138,7 @@ fun SetupScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = msg,
-                        color = if (msg.contains("Erro")) MaterialTheme.colorScheme.error 
+                        color = if (msg.startsWith("❌")) MaterialTheme.colorScheme.error 
                                else MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp
                     )
@@ -156,7 +158,7 @@ fun SetupScreen(viewModel: MainViewModel) {
                 onClick = {
                     scope.launch {
                         isUpdating = true
-                        updateMessage = "🔄 Atualizando yt-dlp..."
+                        updateMessage = t("android.setup.updating_icon")
                         try {
                             val result = withContext(Dispatchers.IO) {
                                 // Usar canal STABLE - versões recentes exigem JS runtime
@@ -166,12 +168,12 @@ fun SetupScreen(viewModel: MainViewModel) {
                                 )
                             }
                             updateMessage = when (result) {
-                                YoutubeDL.UpdateStatus.DONE -> "✅ yt-dlp atualizado com sucesso!"
-                                YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> "✅ yt-dlp já está atualizado"
-                                else -> "ℹ️ Status: $result"
+                                YoutubeDL.UpdateStatus.DONE -> t("android.setup.update_done")
+                                YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> t("android.setup.up_to_date")
+                                else -> t("android.setup.status", "status" to result)
                             }
                         } catch (e: Exception) {
-                            updateMessage = "❌ Erro: ${e.message}"
+                            updateMessage = t("android.setup.error", "details" to e.message)
                         } finally {
                             isUpdating = false
                         }
@@ -193,7 +195,7 @@ fun SetupScreen(viewModel: MainViewModel) {
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Atualizar")
+                Text(t("android.setup.update"))
             }
             
             // Botão de continuar
@@ -208,7 +210,7 @@ fun SetupScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Começar")
+                Text(t("android.setup.start"))
             }
         }
         
@@ -216,7 +218,7 @@ fun SetupScreen(viewModel: MainViewModel) {
         
         // Features
         Text(
-            text = "✨ Suporte a playlists e canais\n🔒 Login para vídeos privados\n📱 Download em segundo plano\n🎵 Extração de áudio MP3",
+            text = t("android.setup.features"),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
             textAlign = TextAlign.Center,

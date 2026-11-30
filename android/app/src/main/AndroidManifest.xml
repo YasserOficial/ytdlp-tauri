@@ -22,6 +22,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
+        android:localeConfig="@xml/locales_config"
         android:name=".YtDlpApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

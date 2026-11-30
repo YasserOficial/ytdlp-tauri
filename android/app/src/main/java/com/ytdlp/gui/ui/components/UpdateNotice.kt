@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.components
 
+import com.ytdlp.gui.util.t
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -69,10 +71,10 @@ fun UpdateNotice(showOffBadge: Boolean, modifier: Modifier = Modifier) {
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("✨ Versão nova disponível", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(t("android.update.title"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Você tem a ${u.current}. A ${u.latest} já saiu.",
+                    t("android.update.versions", "current" to u.current, "latest" to u.latest),
                     fontSize = 15.sp,
                     color = Color.White.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center
@@ -101,19 +103,19 @@ fun UpdateNotice(showOffBadge: Boolean, modifier: Modifier = Modifier) {
                             update = null
                         },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Agora não") }
+                    ) { Text(t("android.update.not_now")) }
                     GlassButton(
                         onClick = {
                             open(u.apkUrl.ifEmpty { u.pageUrl })
                             update = null
                         },
                         modifier = Modifier.weight(1f)
-                    ) { Text(if (u.apkUrl.isNotEmpty()) "⬇️ Baixar" else "🌐 Abrir página", color = Color.White) }
+                    ) { Text(if (u.apkUrl.isNotEmpty()) t("android.update.download") else t("android.update.open_page"), color = Color.White) }
                 }
                 if (u.apkUrl.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Depois de baixar, abra o arquivo para instalar por cima.",
+                        t("android.update.install_hint"),
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.55f),
                         textAlign = TextAlign.Center
@@ -124,7 +126,7 @@ fun UpdateNotice(showOffBadge: Boolean, modifier: Modifier = Modifier) {
                     disabled = true
                     update = null
                 }) {
-                    Text("Não avisar mais sobre versões novas", fontSize = 12.sp, color = Color.White.copy(alpha = 0.45f))
+                    Text(t("android.update.turn_off"), fontSize = 12.sp, color = Color.White.copy(alpha = 0.45f))
                 }
             }
         }
@@ -139,7 +141,7 @@ fun UpdateNotice(showOffBadge: Boolean, modifier: Modifier = Modifier) {
                 checkKey++
             }
         ) {
-            Text("🔕 Avisos de versão nova desligados · ligar", fontSize = 12.sp, color = Color.White.copy(alpha = 0.4f))
+            Text(t("android.update.off_badge"), fontSize = 12.sp, color = Color.White.copy(alpha = 0.4f))
         }
     }
 }

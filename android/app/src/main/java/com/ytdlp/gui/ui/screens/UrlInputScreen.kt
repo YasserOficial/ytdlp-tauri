@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,7 +45,7 @@ fun UrlInputScreen(viewModel: MainViewModel) {
         Spacer(modifier = Modifier.height(32.dp))
         
         Text(
-            text = "📥 Cole a URL",
+            text = t("android.url.title"),
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -52,7 +54,7 @@ fun UrlInputScreen(viewModel: MainViewModel) {
         Spacer(modifier = Modifier.height(8.dp))
         
         Text(
-            text = "YouTube, Twitter, Instagram, TikTok e mais",
+            text = t("android.url.sites"),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
         )
@@ -82,7 +84,7 @@ fun UrlInputScreen(viewModel: MainViewModel) {
                         IconButton(onClick = { viewModel.setUrl("") }) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "Limpar"
+                                contentDescription = t("android.url.clear")
                             )
                         }
                     }
@@ -131,7 +133,7 @@ fun UrlInputScreen(viewModel: MainViewModel) {
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Este conteúdo requer login",
+                        text = t("android.url.requires_login"),
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = 13.sp
                     )
@@ -149,7 +151,7 @@ fun UrlInputScreen(viewModel: MainViewModel) {
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Fazer login no YouTube")
+                    Text(t("android.url.login_youtube"))
                 }
             }
         }
@@ -175,12 +177,12 @@ fun UrlInputScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = if (isAuthenticated) "Conectado" else "Não conectado",
+                            text = if (isAuthenticated) t("android.url.connected") else t("android.url.not_connected"),
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (isAuthenticated) "Acesso a vídeos privados" else "Apenas vídeos públicos",
+                            text = if (isAuthenticated) t("android.url.private_access") else t("android.url.public_only"),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -189,11 +191,11 @@ fun UrlInputScreen(viewModel: MainViewModel) {
                 
                 if (isAuthenticated) {
                     TextButton(onClick = { viewModel.logout() }) {
-                        Text("Sair", color = MaterialTheme.colorScheme.error)
+                        Text(t("android.url.logout"), color = MaterialTheme.colorScheme.error)
                     }
                 } else {
                     TextButton(onClick = { viewModel.goToStep(WizardStep.AUTH) }) {
-                        Text("Login")
+                        Text(t("android.url.login"))
                     }
                 }
             }
@@ -216,7 +218,7 @@ fun UrlInputScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Voltar")
+                Text(t("android.common.back"))
             }
             
             GlassButton(
@@ -224,7 +226,7 @@ fun UrlInputScreen(viewModel: MainViewModel) {
                 enabled = url.isNotBlank(),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Buscar")
+                Text(t("android.url.search"))
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Default.Search,

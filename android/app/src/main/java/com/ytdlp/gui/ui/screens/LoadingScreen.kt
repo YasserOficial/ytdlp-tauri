@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -44,7 +46,7 @@ fun LoadingScreen(viewModel: MainViewModel) {
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "Buscando informações...",
+            text = t("android.loading.title"),
             fontSize = 20.sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onBackground
@@ -53,7 +55,7 @@ fun LoadingScreen(viewModel: MainViewModel) {
         Spacer(modifier = Modifier.height(8.dp))
         
         Text(
-            text = "Isso pode levar alguns segundos",
+            text = t("android.loading.wait"),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
         )
@@ -73,7 +75,7 @@ fun LoadingScreen(viewModel: MainViewModel) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "💡 Dica: Para playlists grandes, a busca pode demorar mais.",
+                text = t("android.loading.tip"),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center

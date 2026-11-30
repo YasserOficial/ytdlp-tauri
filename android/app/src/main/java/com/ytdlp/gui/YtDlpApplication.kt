@@ -1,5 +1,7 @@
 package com.ytdlp.gui
 
+import com.ytdlp.gui.util.t
+
 import android.app.Application
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -32,6 +34,7 @@ class YtDlpApplication : Application() {
     
     override fun onCreate() {
         super.onCreate()
+        com.ytdlp.gui.util.I18n.init(this)
         
         // Inicializar yt-dlp e FFmpeg em background
         CoroutineScope(Dispatchers.IO).launch {
@@ -51,10 +54,10 @@ class YtDlpApplication : Application() {
                 autoUpdateYtDlp()
                 
             } catch (e: YoutubeDLException) {
-                _initError.value = e.message ?: "Falha ao inicializar"
+                _initError.value = e.message ?: com.ytdlp.gui.util.t("android.app.init_failed")
                 e.printStackTrace()
             } catch (e: Exception) {
-                _initError.value = e.message ?: "Erro desconhecido"
+                _initError.value = e.message ?: com.ytdlp.gui.util.t("android.common.unknown_error")
                 e.printStackTrace()
             } finally {
                 _isInitializing.value = false
@@ -65,7 +68,7 @@ class YtDlpApplication : Application() {
     private suspend fun autoUpdateYtDlp() {
         try {
             _isUpdating.value = true
-            _updateStatus.value = "Verificando atualizações..."
+            _updateStatus.value = com.ytdlp.gui.util.t("android.app.checking_updates")
             
             // NOTA: Usar canal STABLE em vez de NIGHTLY
             // Versões recentes (2025.11+) exigem JavaScript runtime que não funciona no Android
@@ -76,14 +79,14 @@ class YtDlpApplication : Application() {
             )
             
             _updateStatus.value = when (status) {
-                YoutubeDL.UpdateStatus.DONE -> "✅ yt-dlp atualizado!"
-                YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> "✅ yt-dlp pronto"
+                YoutubeDL.UpdateStatus.DONE -> com.ytdlp.gui.util.t("android.app.ytdlp_updated")
+                YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> com.ytdlp.gui.util.t("android.app.ytdlp_ready")
                 else -> null
             }
         } catch (e: Exception) {
             // Não mostrar erro se falhar a atualização automática
             // O usuário ainda pode usar a versão embutida
-            _updateStatus.value = "✅ yt-dlp pronto"
+            _updateStatus.value = com.ytdlp.gui.util.t("android.app.ytdlp_ready")
             e.printStackTrace()
         } finally {
             _isUpdating.value = false
@@ -98,9 +101,9 @@ class YtDlpApplication : Application() {
                 YoutubeDL.UpdateChannel.NIGHTLY
             )
             when (status) {
-                YoutubeDL.UpdateStatus.DONE -> Result.success("yt-dlp atualizado com sucesso!")
-                YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> Result.success("yt-dlp já está atualizado")
-                else -> Result.failure(Exception("Status desconhecido: $status"))
+                YoutubeDL.UpdateStatus.DONE -> Result.success(com.ytdlp.gui.util.t("android.app.ytdlp_update_done"))
+                YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> Result.success(com.ytdlp.gui.util.t("android.app.ytdlp_up_to_date"))
+                else -> Result.failure(Exception(com.ytdlp.gui.util.t("android.app.unknown_status", "status" to status)))
             }
         } catch (e: Exception) {
             Result.failure(e)

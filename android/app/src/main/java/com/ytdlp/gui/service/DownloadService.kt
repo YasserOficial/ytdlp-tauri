@@ -1,5 +1,7 @@
 package com.ytdlp.gui.service
 
+import com.ytdlp.gui.util.t
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -45,7 +47,7 @@ class DownloadService : Service() {
             ACTION_START_DOWNLOAD -> {
                 val url = intent.getStringExtra(EXTRA_URL) ?: return START_NOT_STICKY
                 val format = intent.getStringExtra(EXTRA_FORMAT) ?: "bestvideo+bestaudio/best"
-                val title = intent.getStringExtra(EXTRA_TITLE) ?: "Vídeo"
+                val title = intent.getStringExtra(EXTRA_TITLE) ?: t("android.notify.video")
                 val cookiesPath = intent.getStringExtra(EXTRA_COOKIES_PATH)
                 
                 startForeground(NOTIFICATION_ID, createNotification(title, 0))
@@ -92,7 +94,7 @@ class DownloadService : Service() {
                 
             } catch (e: Exception) {
                 if (!isCancelled) {
-                    showErrorNotification(title, e.message ?: "Erro desconhecido")
+                    showErrorNotification(title, e.message ?: t("android.common.unknown_error"))
                 }
             } finally {
                 stopSelf()
@@ -104,10 +106,10 @@ class DownloadService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                getString(R.string.notification_channel_name),
+                t("android.notify.channel"),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = getString(R.string.notification_channel_description)
+                description = t("android.notify.channel_desc")
                 setShowBadge(false)
             }
             
@@ -134,12 +136,12 @@ class DownloadService : Service() {
         )
         
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.notification_downloading, title))
+            .setContentTitle(t("android.notify.downloading", "title" to title))
             .setContentText("$progress%")
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setProgress(100, progress, progress == 0)
             .setContentIntent(pendingIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancelar", cancelPendingIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, t("android.notify.cancel"), cancelPendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
@@ -154,8 +156,8 @@ class DownloadService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.notification_completed, title))
-            .setContentText("Download concluído")
+            .setContentTitle(t("android.notify.completed", "title" to title))
+            .setContentText(t("android.notify.done"))
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setAutoCancel(true)
             .build()
@@ -167,7 +169,7 @@ class DownloadService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.notification_failed, title))
+            .setContentTitle(t("android.notify.failed", "title" to title))
             .setContentText(error)
             .setSmallIcon(android.R.drawable.stat_notify_error)
             .setAutoCancel(true)

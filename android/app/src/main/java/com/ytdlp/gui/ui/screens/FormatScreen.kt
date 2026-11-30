@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -48,15 +50,19 @@ fun getPlatformEmoji(platform: Platform): String {
 
 // Enum para qualidade de vídeo com tamanho estimado por minuto (em MB)
 enum class VideoQuality(
-    val format: DownloadFormat, 
-    val label: String, 
-    val description: String,
+    val format: DownloadFormat,
+    private val labelKey: String?,
+    private val fixedLabel: String,
+    private val descriptionKey: String,
     val mbPerMinute: Float // MB por minuto de vídeo
 ) {
-    BEST(DownloadFormat.VIDEO_BEST, "Melhor qualidade", "Maior resolução disponível", 25f),
-    FHD(DownloadFormat.VIDEO_1080P, "Full HD (1080p)", "Boa qualidade", 15f),
-    HD(DownloadFormat.VIDEO_720P, "HD (720p)", "Qualidade média", 8f),
-    SD(DownloadFormat.VIDEO_480P, "SD (480p)", "Arquivos menores", 4f)
+    BEST(DownloadFormat.VIDEO_BEST, "android.quality.best", "", "android.quality.best_video_desc", 25f),
+    FHD(DownloadFormat.VIDEO_1080P, null, "Full HD (1080p)", "android.quality.video_good", 15f),
+    HD(DownloadFormat.VIDEO_720P, null, "HD (720p)", "android.quality.video_medium", 8f),
+    SD(DownloadFormat.VIDEO_480P, null, "SD (480p)", "android.quality.video_small", 4f);
+
+    val label: String get() = labelKey?.let { t(it) } ?: fixedLabel
+    val description: String get() = t(descriptionKey)
 }
 
 // Função para estimar tamanho baseado na duração e qualidade
@@ -168,7 +174,7 @@ fun FormatScreen(viewModel: MainViewModel) {
     ) {
         // Header
         Text(
-            text = "🎛️ Formato e Qualidade",
+            text = t("android.format.title"),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -188,7 +194,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "$videoCount vídeo(s)",
+                text = t("android.content.videos", "count" to videoCount),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
@@ -199,11 +205,11 @@ fun FormatScreen(viewModel: MainViewModel) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = when (detectedPlatform) {
-                    Platform.INSTAGRAM -> "ℹ️ Instagram: qualidade fixa pelo site"
-                    Platform.TWITTER -> "ℹ️ Twitter/X: qualidades limitadas"
-                    Platform.TIKTOK -> "ℹ️ TikTok: qualidade fixa pelo site"
-                    Platform.FACEBOOK -> "ℹ️ Facebook: qualidades limitadas"
-                    else -> "ℹ️ Site genérico: formatos podem variar"
+                    Platform.INSTAGRAM -> t("android.format.note_instagram")
+                    Platform.TWITTER -> t("android.format.note_twitter")
+                    Platform.TIKTOK -> t("android.format.note_tiktok")
+                    Platform.FACEBOOK -> t("android.format.note_facebook")
+                    else -> t("android.format.note_generic")
                 },
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
@@ -213,7 +219,7 @@ fun FormatScreen(viewModel: MainViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "O QUE VOCÊ DESEJA BAIXAR?",
+            text = t("android.format.what"),
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
@@ -231,8 +237,8 @@ fun FormatScreen(viewModel: MainViewModel) {
         ) {
             // === VÍDEO COMPLETO ===
             MainOptionCard(
-                title = "Vídeo Completo",
-                subtitle = if (hasUserSelected && isVideo) selectedVideoQuality.label else "Baixar vídeo com áudio (MP4)",
+                title = t("android.format.full_video"),
+                subtitle = if (hasUserSelected && isVideo) selectedVideoQuality.label else t("android.format.full_video_desc"),
                 icon = Icons.Default.VideoLibrary,
                 isSelected = hasUserSelected && isVideo,
                 isExpanded = videoExpanded,
@@ -255,7 +261,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "SELECIONE A QUALIDADE:",
+                        text = t("android.format.pick_quality"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
@@ -276,8 +282,8 @@ fun FormatScreen(viewModel: MainViewModel) {
             
             // === APENAS ÁUDIO ===
             MainOptionCard(
-                title = "Apenas Áudio",
-                subtitle = if (hasUserSelected && isAudioOnly) audioQuality.label else "Extrair somente a música (MP3)",
+                title = t("android.format.audio_only"),
+                subtitle = if (hasUserSelected && isAudioOnly) audioQuality.label else t("android.format.audio_only_desc"),
                 icon = Icons.Default.MusicNote,
                 isSelected = hasUserSelected && isAudioOnly,
                 isExpanded = audioExpanded,
@@ -300,7 +306,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "SELECIONE A QUALIDADE:",
+                        text = t("android.format.pick_quality"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
@@ -365,16 +371,16 @@ fun FormatScreen(viewModel: MainViewModel) {
                     
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Tamanho estimado: ${formatSizeEstimate(estimatedSizeMB)}",
+                            text = t("android.format.size", "size" to formatSizeEstimate(estimatedSizeMB)),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = sizeColor
                         )
                         Text(
                             text = when (warningLevel) {
-                                SizeWarningLevel.NORMAL -> "Tamanho razoável para download"
-                                SizeWarningLevel.WARNING -> "⚠️ Download de tamanho médio"
-                                SizeWarningLevel.DANGER -> "⚠️ Download muito grande!"
+                                SizeWarningLevel.NORMAL -> t("android.format.size_ok")
+                                SizeWarningLevel.WARNING -> t("android.format.size_medium")
+                                SizeWarningLevel.DANGER -> t("android.format.size_large")
                             },
                             fontSize = 12.sp,
                             color = sizeColor.copy(alpha = 0.8f)
@@ -412,7 +418,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.width(12.dp))
                     
                     Text(
-                        text = "Selecione uma opção acima para continuar",
+                        text = t("android.format.pick_above"),
                         fontSize = 14.sp,
                         color = Color.White.copy(alpha = 0.6f)
                     )
@@ -437,7 +443,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Voltar")
+                Text(t("android.common.back"))
             }
             
             GlassButton(
@@ -459,7 +465,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (canContinue) "Continuar" else "Selecione")
+                Text(if (canContinue) t("android.common.continue") else t("android.format.select"))
             }
         }
     }
@@ -509,9 +515,9 @@ fun FormatScreen(viewModel: MainViewModel) {
                     
                     Text(
                         text = if (warningLevel == SizeWarningLevel.DANGER)
-                            "Download Muito Grande!"
+                            t("android.format.dialog_large")
                         else
-                            "Atenção ao Tamanho",
+                            t("android.format.dialog_attention"),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -521,11 +527,11 @@ fun FormatScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.height(12.dp))
                     
                     Text(
-                        text = "O download estimado é de aproximadamente ${formatSizeEstimate(estimatedSizeMB)}." +
+                        text = t("android.format.dialog_estimate", "size" to formatSizeEstimate(estimatedSizeMB)) + "\n\n" +
                             if (warningLevel == SizeWarningLevel.DANGER)
-                                "\n\nIsso pode consumir muitos dados móveis e espaço de armazenamento."
+                                t("android.format.dialog_data")
                             else
-                                "\n\nVerifique se você tem espaço suficiente.",
+                                t("android.format.dialog_space"),
                         fontSize = 14.sp,
                         color = Color.White.copy(alpha = 0.8f),
                         textAlign = TextAlign.Center,
@@ -542,7 +548,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                             onClick = { showConfirmDialog = false },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Cancelar")
+                            Text(t("android.notify.cancel"))
                         }
                         
                         GlassButton(
@@ -552,7 +558,7 @@ fun FormatScreen(viewModel: MainViewModel) {
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Baixar mesmo assim")
+                            Text(t("android.format.download_anyway"))
                         }
                     }
                 }
@@ -808,7 +814,7 @@ private fun FormatOption(
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Selecionado",
+                    contentDescription = t("android.common.selected"),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )

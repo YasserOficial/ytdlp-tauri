@@ -12,6 +12,35 @@ val appVersion: String = Regex("\"version\"\\s*:\\s*\"([^\"]+)\"")
 val appVersionCode: Int = appVersion.split(".").map { part -> part.takeWhile { it.isDigit() }.toInt() }
     .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
 
+// Os textos vêm dos mesmos locales/*.json da raiz, copiados para dentro do APK
+// (assets/locales). Um idioma novo é só mais um arquivo na pasta.
+val copyLocales = tasks.register<Copy>("copyLocales") {
+    from(rootProject.file("../locales")) { include("*.json") }
+    into(layout.buildDirectory.dir("generated/locales/locales"))
+}
+
+// Lista de idiomas para o Android 13+ (Configurações > Apps > Idioma), gerada a
+// partir dos mesmos arquivos. O primeiro é o padrão.
+val localeConfig = tasks.register("localeConfig") {
+    val dir = rootProject.file("../locales")
+    val out = layout.buildDirectory.file("generated/localeres/xml/locales_config.xml")
+    inputs.dir(dir)
+    outputs.file(out)
+    doLast {
+        val codes = dir.listFiles { f -> f.extension == "json" }!!.map { it.nameWithoutExtension }.sorted()
+        val ordered = listOf("en") .filter { it in codes } + codes.filter { it != "en" }
+        out.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(buildString {
+                appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
+                appendLine("""<locale-config xmlns:android="http://schemas.android.com/apk/res/android">""")
+                ordered.forEach { appendLine("""    <locale android:name="$it" />""") }
+                appendLine("</locale-config>")
+            })
+        }
+    }
+}
+
 android {
     namespace = "com.ytdlp.gui"
     compileSdk = 34
@@ -64,6 +93,9 @@ android {
         jvmTarget = "17"
     }
     
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/locales"))
+    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/localeres"))
+
     buildFeatures {
         compose = true
     }
@@ -92,6 +124,8 @@ android {
         }
     }
 }
+
+tasks.named("preBuild") { dependsOn(copyLocales, localeConfig) }
 
 dependencies {
     // Core Android

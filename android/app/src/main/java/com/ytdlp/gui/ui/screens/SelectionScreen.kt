@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.screens
 
+import com.ytdlp.gui.util.t
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,7 +39,7 @@ fun SelectionScreen(viewModel: MainViewModel) {
     ) {
         // Header
         Text(
-            text = "📋 Selecione os vídeos",
+            text = t("android.select.title"),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -49,7 +51,7 @@ fun SelectionScreen(viewModel: MainViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "${selectedVideos.size} de ${videos.size} selecionados",
+                text = t("android.select.count", "selected" to selectedVideos.size, "total" to videos.size),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                 modifier = Modifier.weight(1f)
@@ -58,7 +60,7 @@ fun SelectionScreen(viewModel: MainViewModel) {
             // Indicador se a lista foi limitada
             if (videos.size >= 50) {
                 Text(
-                    text = "📌 Limite: ${videos.size}",
+                    text = t("android.select.limit", "count" to videos.size),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -85,7 +87,7 @@ fun SelectionScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(if (allSelected) "Desmarcar" else "Marcar todos")
+                Text(if (allSelected) t("android.select.none") else t("android.select.all"))
             }
         }
         
@@ -126,7 +128,7 @@ fun SelectionScreen(viewModel: MainViewModel) {
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Voltar")
+                Text(t("android.common.back"))
             }
             
             GlassButton(
@@ -134,7 +136,7 @@ fun SelectionScreen(viewModel: MainViewModel) {
                 enabled = selectedVideos.isNotEmpty(),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Continuar")
+                Text(t("android.common.continue"))
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Default.ArrowForward,

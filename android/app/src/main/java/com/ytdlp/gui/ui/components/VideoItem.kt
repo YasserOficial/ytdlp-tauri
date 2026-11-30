@@ -1,5 +1,7 @@
 package com.ytdlp.gui.ui.components
 
+import com.ytdlp.gui.util.t
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -205,7 +207,7 @@ fun VideoItem(
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Selecionado",
+                    contentDescription = t("android.common.selected"),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )
