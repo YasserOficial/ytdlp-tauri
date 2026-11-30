@@ -39,8 +39,11 @@ O porquê das escolhas do YT-DLP GUI, para quem for mexer no projeto. O que mudo
 
 - **Sem chave de assinatura própria.** O APK de release é assinado com a chave de teste do computador. O app não guarda nada importante, e reinstalar não é problema, então não vale o cuidado de guardar uma chave e uma senha para sempre. Se a chave mudar, a versão nova pede para desinstalar a antiga. Os APKs antigos já tinham sido assinados com uma chave de teste que não existe mais.
 
+- **Builds no GitHub Actions, release em rascunho.** Uma tag `v*` compila as três plataformas e cria um rascunho com os 7 arquivos; as notas continuam escritas à mão antes de publicar. O APK assina com a chave de teste deste computador, guardada no segredo `ANDROID_DEBUG_KEYSTORE`, para sair com a mesma assinatura do build local.
+
 ## Ambiente de build
 
 - **Windows com toolchain GNU.** O `gcc` precisa ser de 64 bits; com um de 32 bits no PATH, o `zstd-sys` não compila.
 - **Testes do Rust rodam no Linux.** No Windows, o executável de teste do crate não abre por causa da DLL do Tauri.
+- **Rust 1.91.1 fixo no build do Windows no GitHub.** O Rust 1.100 mudou a pasta de build (`build/<pacote>/<hash>/out`), e o tauri-build 2.5 não acha mais o `WebView2Loader.dll` nela. Ao atualizar o Tauri, testar se dá para tirar a fixação. Numa máquina limpa, o DLL é copiado do pacote do `webview2-com-sys` antes do build, porque o Tauri confere os recursos antes de compilar.
 - **O `.deb` é compilado no Ubuntu,** para depender das bibliotecas do Ubuntu 24.04.
