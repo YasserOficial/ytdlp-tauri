@@ -51,6 +51,16 @@ O porquê das escolhas do YT-DLP GUI, para quem for mexer no projeto. O que mudo
 - **O build local não precisa da chave.** A assinatura do updater só é ligada no GitHub Actions (`createUpdaterArtifacts` por `--config`), para `npm run tauri build` continuar funcionando sem segredo nenhum.
 - **Plugins na mesma versão do Tauri.** `tauri-plugin-updater` 2.9 e `tauri-plugin-process` 2.3, e `@tauri-apps/api` fixo em 2.9. As versões mais novas dos plugins puxavam o Tauri inteiro para 2.12, e o `tauri build` recusa JS e Rust em versões diferentes.
 
+## Idiomas
+
+- **Um arquivo por idioma, o mesmo para as três plataformas.** `locales/<idioma>.json` com chaves planas (`step1.title`). A interface lê pelo Vite, o Rust embute pelo `build.rs` e o Android copia para o APK pelo Gradle. Nenhum lugar tem lista de idiomas para manter.
+- **Uma `t()` própria em cada lado, em vez de biblioteca.** Precisava ser o mesmo formato no JavaScript, no Rust e no Kotlin: variáveis `{nome}`, plural `one`/`other` pela variável `count`, português como reserva e a chave aparecendo quando falta em todos.
+- **No Android, JSON e não `strings.xml`.** Converter para o formato do Android exigiria escapar aspas, apóstrofos e `%` e trocar variáveis por posição. Lendo o JSON, a `t()` funciona até no ViewModel e no serviço de notificação, sem `Context`. O `strings.xml` ficou só com o nome do app.
+- **O Android não tem seletor dentro do app.** Segue o idioma do sistema, e no Android 13+ a escolha por app fica nas configurações, com a lista gerada dos arquivos (`locales_config.xml`).
+- **Idioma desconhecido cai no inglês, não no português.** Quem usa o sistema em espanhol entende mais inglês que português. O português continua como reserva de texto que falte num idioma.
+- **Descrições das ferramentas MCP sempre em inglês.** É o que os modelos de linguagem e os clientes MCP esperam; as mensagens do agente seguem o idioma.
+- **O `.msi` continua só em inglês.** Gerar um por idioma mudaria o nome do arquivo da release. O instalador principal (NSIS) escolhe entre inglês e português pelo idioma do Windows.
+
 ## Ambiente de build
 
 - **Windows com toolchain GNU.** O `gcc` precisa ser de 64 bits; com um de 32 bits no PATH, o `zstd-sys` não compila.

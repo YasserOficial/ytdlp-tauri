@@ -90,13 +90,16 @@ locales/
 - **Textos montados por partes:** o português às vezes junta frases de um jeito que não funciona em outra língua. Esses viram chaves inteiras com variáveis.
 - **Emoji nos títulos:** ficam dentro da tradução, então cada idioma pode manter ou trocar.
 - **Idiomas da direita para a esquerda (árabe, hebraico):** ficam fora deste plano e exigiriam ajustes de layout.
-- **Seletor de idioma:** a posição ainda está em aberto; a proposta é o cabeçalho, mais a tela inicial.
+- **Seletor de idioma:** decidido: canto de cima, fixo, visível na preparação e em todos os passos.
 
 ## Andamento
 
-- [ ] Fase 1: base
-- [ ] Fase 2: textos fora do código
-- [ ] Fase 3: inglês na interface
-- [ ] Fase 4: agente
-- [ ] Fase 5: fora do app
-- [ ] Fase 6: manutenção
+- [x] Fase 1: base. `src/i18n.js`, `src-tauri/src/i18n.rs` (arquivos embutidos pelo `build.rs`) e `npm run i18n:check`.
+- [x] Fase 2: textos fora do código. Interface, Rust e agente; o verificador confere também as chaves usadas no código.
+- [x] Fase 3: inglês na interface. Seletor 🌐 fixo no canto de cima, na preparação e nos passos; conferido em 900×700 nos dois idiomas.
+- [x] Fase 4: agente. `--lang` e `YTDLP_GUI_LANG`; descrições MCP em inglês.
+- [x] Android com os mesmos arquivos. O Gradle copia `locales/*.json` para o APK e o `I18n.kt` faz a mesma `t()`; segue o idioma do sistema e, no Android 13+, o escolhido para o app nas configurações.
+- [x] Fase 5: fora do app. `README.en.md`, instalador NSIS em inglês e português (escolhe pelo idioma do Windows), descrição do pacote em inglês. O `.msi` continua em inglês (en-US), como já era.
+- [x] Fase 6: manutenção. Guia no README e o verificador roda no build do GitHub.
+
+**Não verificado num aparelho:** o app Android em inglês e o instalador em português. As telas do computador foram conferidas no navegador, com as respostas do Rust simuladas.

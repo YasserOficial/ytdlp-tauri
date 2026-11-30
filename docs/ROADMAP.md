@@ -1,12 +1,12 @@
 # Roadmap
 
-Os planos maiores do YT-DLP GUI. Cada item tem o porquê, como fica e as fases. A unificação está pronta e a atualização automática está em andamento; os idiomas ainda não começaram. O motivo das escolhas já feitas está em [DECISOES.md](DECISOES.md).
+Os planos maiores do YT-DLP GUI. Cada item tem o porquê, como fica e as fases. Os três itens estão prontos. O que falta: instalar com um clique no Windows, que espera a chave do updater. O motivo das escolhas já feitas está em [DECISOES.md](DECISOES.md).
 
 | Item | Situação | Detalhes |
 |---|---|---|
 | Unificação dos projetos no GitHub (desktop + Android) | ✅ Pronto | nesta página |
 | Atualização automática do app pelo GitHub | ✅ Pronto, exceto instalar com um clique no Windows, que espera a chave | nesta página |
-| Suporte a vários idiomas (português e inglês primeiro) | Planejado | [ROADMAP-idiomas.md](ROADMAP-idiomas.md) |
+| Suporte a vários idiomas (português e inglês primeiro) | ✅ Pronto | [ROADMAP-idiomas.md](ROADMAP-idiomas.md) |
 
 **Ordem sugerida:** primeiro a unificação, porque ela traz os builds automáticos no GitHub, e a atualização automática depende deles. Depois a atualização automática. Os idiomas por último, já cobrindo as três plataformas de uma vez.
 

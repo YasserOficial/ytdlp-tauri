@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YasserOficial/ytdlp-tauri/releases/latest">Baixar a versão mais recente</a>
+  <a href="https://github.com/YasserOficial/ytdlp-tauri/releases/latest">Baixar a versão mais recente</a> · <a href="README.en.md">English</a>
 </p>
 
 Um assistente em passos: cole o link, escolha o que baixar, o formato e a pasta. Na primeira abertura o aplicativo instala o yt-dlp sozinho. No Windows ele também instala o FFmpeg; no Linux usa o `ffmpeg` do sistema quando ele já está no PATH e, se não estiver, baixa um.
@@ -35,6 +35,7 @@ Um assistente em passos: cole o link, escolha o que baixar, o formato e a pasta.
 - Voltar nos passos sem repetir a consulta ao site
 - Acompanhar progresso, velocidade e tempo restante, cancelar a qualquer momento e ver o erro real se o download falhar
 - Abrir a pasta quando o download termina
+- Usar em português ou inglês: o app segue o idioma do sistema, e o seletor 🌐 no canto de cima troca na hora
 
 ## Como baixar
 
@@ -93,6 +94,8 @@ ytdlp-tauri-agent download "https://www.youtube.com/watch?v=..." --mode video --
 ```
 
 Se parte de uma lista falhar, o resultado traz os arquivos salvos e o campo `warning`, e o comando sai com código 2.
+
+`--lang en` (ou a variável `YTDLP_GUI_LANG`) escolhe o idioma das mensagens; sem isso, segue o do sistema. As descrições das ferramentas MCP ficam sempre em inglês.
 
 `--firefox` usa os cookies do Firefox da máquina onde o comando roda. `--cookies` aponta um arquivo Netscape. `--item` pode repetir para baixar só alguns itens da lista. `--quiet` omite o progresso. `--radio-limit` corta a rádio. O padrão é 50. `--out` e `--cookies` aceitam `~` para a pasta pessoal.
 
@@ -168,6 +171,16 @@ cd android
 
 No Linux, `./gradlew assembleRelease`. Os APKs saem em `android/app/build/outputs/apk/release/`: um universal e um por arquitetura. A versão vem do `package.json` da raiz. O APK é assinado com a chave de teste do computador (`~/.android/debug.keystore`); para usar outra, defina `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`.
 
+### Idiomas
+
+Cada idioma é um arquivo em `locales/` (`pt-BR.json`, `en.json`). A interface, o agente e o app Android usam os mesmos arquivos. Para adicionar um idioma, copie `en.json` para, por exemplo, `es.json`, troque `_language` e traduza os valores. Ele aparece sozinho no seletor e no agente na próxima compilação.
+
+Os textos podem ter variáveis (`{count}`) e plural (`{ "one": "...", "other": "..." }`). O que faltar num idioma aparece em português. Para conferir o que falta ou sobra em cada arquivo:
+
+```bash
+npm run i18n:check
+```
+
 Para regenerar os ícones a partir de `src-tauri/icons/icon.png`:
 
 ```powershell
@@ -182,6 +195,8 @@ src-tauri/src/                comandos Rust: ferramentas, análise e download
 src-tauri/src/bin/            ytdlp-tauri-agent, uso manual e MCP
 src-tauri/icons/              ícones do aplicativo
 android/                      app Android (Kotlin e Jetpack Compose)
+locales/                      textos de cada idioma, usados pelas três plataformas
+scripts/                      verificador dos idiomas
 docs/                         decisões e roadmap
 ```
 

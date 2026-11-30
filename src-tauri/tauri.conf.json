@@ -41,9 +41,16 @@
         "silent": true
       },
       "nsis": {
-        "installMode": "perMachine"
+        "installMode": "perMachine",
+        "languages": [
+          "English",
+          "PortugueseBR"
+        ],
+        "displayLanguageSelector": false
       }
-    }
+    },
+    "shortDescription": "Download video and audio with yt-dlp, step by step",
+    "longDescription": "A step-by-step app to download videos, playlists and radios as video or audio with yt-dlp and FFmpeg. Available in English and Portuguese."
   },
   "plugins": {
     "updater": {
