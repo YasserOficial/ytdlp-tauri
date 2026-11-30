@@ -39,11 +39,11 @@ A step-by-step assistant: paste the link, choose what to download, the format an
 
 ## Download
 
-The current version is **0.1.10**, in [Releases](https://github.com/YasserOficial/ytdlp-tauri/releases/tag/v0.1.10).
+The current version is **0.2.0**, in [Releases](https://github.com/YasserOficial/ytdlp-tauri/releases/tag/v0.2.0).
 
-- **Windows:** `YT-DLP GUI_0.1.10_x64-setup.exe` (NSIS installer). The `.msi` is the alternative. The installer asks for administrator permission.
-- **Linux (Ubuntu 24.04 and derivatives):** `YT-DLP GUI_0.1.10_amd64.deb`. Install it with `sudo apt install ./YT-DLP\ GUI_0.1.10_amd64.deb` so apt brings WebKitGTK along. The package depends on `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Those names do not exist on Ubuntu 22.04, so this `.deb` does not work there.
-- **Android 7.0 or newer:** `YT-DLP-GUI_0.1.10_android-universal.apk` works on any device; `YT-DLP-GUI_0.1.10_android-arm64.apk` is smaller and fits almost every current phone. See [On Android](#on-android).
+- **Windows:** `YT-DLP GUI_0.2.0_x64-setup.exe` (NSIS installer). The `.msi` is the alternative. The installer asks for administrator permission.
+- **Linux (Ubuntu 24.04 and derivatives):** `YT-DLP GUI_0.2.0_amd64.deb`. Install it with `sudo apt install ./YT-DLP\ GUI_0.2.0_amd64.deb` so apt brings WebKitGTK along. The package depends on `libwebkit2gtk-4.1-0` and `libgtk-3-0`. Those names do not exist on Ubuntu 22.04, so this `.deb` does not work there.
+- **Android 7.0 or newer:** `YT-DLP-GUI_0.2.0_android-universal.apk` works on any device; `YT-DLP-GUI_0.2.0_android-arm64.apk` is smaller and fits almost every current phone. See [On Android](#on-android).
 - **Agent:** `ytdlp-tauri-agent-windows-x64.zip` or `ytdlp-tauri-agent-linux-x64.tar.gz`. It is the same program without the window: manual commands or an MCP server.
 
 ## How to use

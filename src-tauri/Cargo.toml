@@ -1,6 +1,6 @@
 [package]
 name = "ytdlp-tauri"
-version = "0.1.10"
+version = "0.2.0"
 description = "Interface gráfica para baixar vídeo e áudio com yt-dlp"
 authors = ["Yasser"]
 edition = "2021"
